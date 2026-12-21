@@ -212,9 +212,12 @@ document.addEventListener('click',async e=>{
 const tb=e.target.closest('[data-tab]');if(tb){TAB=tb.dataset.tab;if(TAB==='reqlog')LOGS=null;localStorage.setItem('hubTab',TAB);shell();return}
 const sn=e.target.closest('[data-snip]');if(sn){SNIP=sn.dataset.snip;localStorage.setItem('hubSnip',SNIP);draw(true);return}
 if(e.target.id==='lang'){LANG=LANG==='bn'?'en':'bn';localStorage.setItem('hubLang',LANG);ME?shell():loginView();return}
-if(e.target.id==='probe'){const b=e.target;b.disabled=true;BUSY=true;const P=S.admin.profiles;let good=0,lim=0;
-for(let i=0;i<P.length;i++){b.textContent=`${t('checking')} ${i+1}/${P.length}…`;const r=await api('/api/admin/keys.probe',{id:P[i].id});if(r.ok)for(const x of r.d.results){if(x.outcome==='ok')good++;else if(x.outcome.startsWith('quota'))lim++}}
-BUSY=false;b.disabled=false;toast(`${t('checked')}: ${good} OK, ${lim} limit`,'good');refresh();return}
+if(e.target.id==='probe'){const b=e.target;b.disabled=true;BUSY=true;const P=S.admin.profiles;let good=0,lim=0,bad=0,fin=0;
+b.textContent=`${t('checking')}…`;
+// every key at once; each key checks its models in parallel on the server
+await Promise.all(P.map(async p=>{const r=await api('/api/admin/keys.probe',{id:p.id});fin++;b.textContent=`${t('checking')} ${fin}/${P.length}…`;
+if(r.ok)for(const x of r.d.results){if(x.outcome==='ok')good++;else if(x.outcome.startsWith('quota'))lim++;else if(x.outcome==='invalid_key')bad++}}));
+BUSY=false;b.disabled=false;toast(`${t('checked')}: ${good} OK, ${lim} limit${bad?`, ${bad} ✕ key`:''}`,'good');refresh();return}
 const a=e.target.closest('[data-a]');if(!a)return;const act=a.dataset.a,id=+a.dataset.id,P=S&&S.admin&&S.admin.profiles.find(p=>p.id===id);
 const B=(c,l)=>`<button class="btn sec" data-a="cancel">${t('cancel')}</button><button class="btn ${c||''}" data-a="${l[0]}" ${l[2]||''}>${l[1]}</button>`;
 const done=async(r,msg)=>{if(r.ok){closeModal();toast(msg||t('saved'),'good');await refresh()}else setErr(r.d.error)};

@@ -310,6 +310,12 @@ try {
   const kA = (await call('/api/state', { cookie: ck })).j.admin.profiles.find((p) => p.tail === 'AAAA').id;
   r = await call('/api/admin/keys.probe', { method: 'POST', cookie: ck, body: { id: kA } });
   ok(r.s === 200 && r.j.results.length >= 3, 'probe one key against all models');
+  ok(r.j.results.filter((x) => /tts/.test(x.model)).every((x) => x.outcome === 'skipped_voice'), 'probe spends no voice quota');
+  {
+    const t2 = Date.now();
+    r = await call('/api/admin/keys.probe', { method: 'POST', cookie: ck, body: { id: kA } });
+    ok(r.s === 200 && Date.now() - t2 < 3000, 'probe is quick (models checked in parallel)', String(Date.now() - t2));
+  }
   r = await call('/api/admin/keys.update', { method: 'POST', cookie: ck, body: { id: kA, enabled: false } });
   const st = (await call('/api/state', { cookie: ck })).j.admin.status[M].find((x) => x.tail === 'AAAA');
   ok(st.state === 'off', 'turned-off key shows as off');
