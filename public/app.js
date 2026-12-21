@@ -36,6 +36,8 @@ d_give:['নিজের Gemini key দিন — আগে আপনার ক�
 sec1:['🔒 এনক্রিপ্টেড key','🔒 Encrypted keys'],sec2:['🛡️ Hash করা পাসওয়ার্ড','🛡️ Hashed passwords'],sec3:['🚫 সাইন-আপ নেই','🚫 Invite only'],
 u_today:['আজ','today'],u_left:['বাকি','left'],u_lim:['limit','limit'],u_limunk:['limit অজানা','limit unknown'],u_perday:['/দিন','/day'],u_reset:['গণনা আবার ০ হবে','Counts reset at'],
 u_help:['প্রতিটি ঘরে: আজ কয়টা request হলো / Google-এর দিনের limit, আর কত % বাকি। % শুধু hub-এর নিজের গণনা — একই project-এর key অন্য কোথাও ব্যবহার হলে আসল বাকি কম হবে। Limit না জানলে hub প্রথম 429 থেকে নিজেই শিখে নেয় (Models-এ নিজেও বসাতে পারেন)।','Each cell: requests today / Google\'s daily limit, and the % left. The % is the hub\'s own count — if the same project is used elsewhere, the real remainder is lower. If the limit is unknown the hub learns it from Google\'s first 429 (you can also set it in Models).'],
+ks_h:['কোন key এখন চলবে','Which key works right now'],ks_ok:['চলবে','Works'],ks_part:['কিছু model চলবে','Partly'],ks_no:['এখন চলবে না','Not now'],ks_works:['চলছে','works'],
+ks_out:['শেষ','used up'],ks_back:['ফিরবে','back in'],ks_all:['সব model চলছে','all models work'],ks_help:['সবুজ = এই model-এ এখনই ব্যবহার করা যাবে। লাল = আজকের limit শেষ, পাশে কখন আবার চলবে।','Green = usable now. Red = today\'s limit used up, with when it comes back.'],
 t_logs:['লগ','Logs'],lg_h:['সাম্প্রতিক request','Recent requests'],lg_err:['শুধু error','Errors only'],lg_all:['সব','All'],lg_none:['এখনো কোনো request নেই','No requests yet'],
 bulk:['একসাথে অনেক key','Add many keys'],bulk_h:['প্রতি লাইনে একটা key। চাইলে সাথে Gmail আর একটা নাম (মাঝে স্পেস)।','One key per line. Optionally a Gmail and a name on the same line (space between).'],bulk_go:['যোগ করুন','Add all'],bulk_done:['শেষ','Done'],
 disc:['Google থেকে model আনুন','Fetch models from Google'],disc_h:['আপনার একটা key দিয়ে Google-এর model তালিকা আনা হয়েছে। যেগুলো চান টিক দিন।','Fetched from Google with one of your keys. Tick the ones you want.'],disc_add:['যোগ করুন','Add selected'],md_embed:['Embedding','Embedding'],
@@ -95,9 +97,20 @@ if(TAB==='chat'&&!force)return; // never wipe the chat while someone is typing
 const f={reqlog:reqLogTab,over:isAdmin()?overAdmin:walletTab,keys:keysTab,users:usersTab,chat:chatTab,connect:connectTab,models:modelsTab,log:logTab,give:giveTab}[TAB];$('#main').innerHTML=force?`<div class="page">${f()}</div>`:f();if(TAB==='chat')chatAfter()}
 /* ---------- admin overview ---------- */
 // a key's remaining share today across the models whose daily limit is known
-function keyLeft(id,mods,A){let lim=0,used=0;for(const m of mods){if(!m.rpd)continue;const r=(A.status[m.name]||[]).find(x=>x.key_id===id);if(!r)continue;lim+=m.rpd;used+=Math.min(r.used||0,m.rpd)}
+function keyLeft(id,mods,A){let lim=0,used=0;for(const m of mods){if(!m.rpd)continue;const r=(A.status[m.name]||[]).find(x=>x.key_id===id);if(!r)continue;lim+=m.rpd;used+=dayOut(r)?m.rpd:Math.min(r.used||0,m.rpd)}
 if(!lim)return '';const p=Math.round(100-used/lim*100);return ` · <strong class="${p<=15?'lowp':''}">${p}%</strong> ${t('u_left')}`}
-function useBar(r){if(r.used===undefined)return '';const lim=r.rpd||0,pct=lim?Math.min(100,r.used/lim*100):0;
+// Plain answer to "which key can I use now": per key, green model chips that work now, red ones used up with a countdown
+function keyStatusCard(A,mods){const n=Date.now()/1000;const short=s=>s.replace(/^gemini-/,'');
+const rows=A.profiles.map(k=>{const cs=mods.map(m=>({m,r:(A.status[m.name]||[]).find(x=>x.key_id===k.id)})).filter(x=>x.r);
+const okc=cs.filter(x=>x.r.state==='available'||x.r.state==='in_use'),bad=cs.filter(x=>x.r.state==='cooling');
+const pill=!okc.length?`<span class="pill bad">⛔ ${t('ks_no')}</span>`:bad.length?`<span class="pill wait">🟡 ${t('ks_part')}</span>`:`<span class="pill ok">✅ ${t('ks_ok')}</span>`;
+const good=okc.length===cs.length?`<span class="kchip ok">✓ ${t('ks_all')}</span>`:okc.map(x=>`<span class="kchip ok">✓ ${esc(short(x.m.name))}</span>`).join('');
+const out=bad.map(x=>`<span class="kchip bad">✕ ${esc(short(x.m.name))} · ${t('ks_back')} <span class="cd" data-u="${x.r.until}">${dur(x.r.until-n)}</span> (${clock(x.r.until)})</span>`).join('');
+return `<div class="krow"><div class="kname"><b>${esc(k.label||'Key')}</b> <span class="mono mu">…${esc(k.tail)}</span><div>${pill}</div></div><div class="kchips">${good}${out}</div></div>`}).join('');
+return `<div class="card"><div class="h"><b>${t('ks_h')}</b></div>${rows}<div class="hint">${t('ks_help')}</div></div>`}
+// Google said the day's limit is used up: that beats the hub's own count
+const dayOut=r=>r.state==='cooling'&&(r.reason==='quota_day'||r.reason==='rpd');
+function useBar(r){if(r.used===undefined)return '';const lim=r.rpd||0,pct=lim?(dayOut(r)?100:Math.min(100,r.used/lim*100)):0;
 const pl=lim?Math.max(0,Math.round(100-pct)):null;
 return `<div class="use"><span><b>${num(r.used)}</b>${lim?' / '+num(lim):''} ${t('u_today')}${lim?` · <b class="${pl<=15?'lowp':''}">${pl}%</b> ${t('u_left')}`:''}</span>${lim?`<div class="bar ${pct>=85?'hot':''}"><i style="width:${pct}%"></i></div>`:''}</div>`}
 function cell(r){return cellState(r)+useBar(r)}
@@ -112,11 +125,12 @@ function overAdmin(){const A=S.admin,mods=A.models.filter(m=>m.enabled),ids=A.pr
 let ready=0,inuse=0;for(const id of ids){const cs=mods.map(m=>(A.status[m.name]||[]).find(r=>r.key_id===id)).filter(Boolean);if(cs.some(c=>c.state==='in_use'))inuse++;else if(cs.some(c=>c.state==='available'))ready++}
 const today=S.usage.reduce((a,u)=>a+u.today_requests+u.today_own,0);
 const st=`<div class="grid stats"><div class="card stat ac"><div class="ic">🔑</div><div><div class="n">${ids.length}</div><div class="l">${t('s_keys')}</div></div></div><div class="card stat ok"><div class="ic">✅</div><div><div class="n">${ready}</div><div class="l">${t('s_ready')}</div></div></div><div class="card stat use"><div class="ic">⚡</div><div><div class="n">${inuse}</div><div class="l">${t('s_use')}</div></div></div><div class="card stat wait"><div class="ic">📈</div><div><div class="n">${num(today)}</div><div class="l">${t('s_req')} · ${A.users.length} ${t('s_users')}</div></div></div></div>`;
+const ks=keyStatusCard(A,mods);
 if(!ids.length)return st+`<div class="card empty"><div class="big">🔑</div><h3>${t('e_title')}</h3><p>${t('e_text')}</p><button class="btn" data-a="add">${t('add')}</button></div>`;
 const head=`<tr><th>Key</th>${mods.map(m=>`<th>${esc(m.name)}<div class="small mu" style="font-weight:400">${m.kind==='tts'?'🔊 voice':m.kind==='embed'?'🧩 embed':'✍️ text'} · ${m.rpd?t('u_lim')+' '+num(m.rpd)+t('u_perday'):t('u_limunk')}</div></th>`).join('')}</tr>`;
 const rows=A.profiles.map(k=>`<tr><td class="key"><b>${esc(k.label||'—')} ${k.owner?`<span class="pill ${k.shared?'ac':'off'}">${esc(k.owner)} · ${k.shared?t('shared'):t('private')}</span>`:''}</b><span class="who">${k.gmail?esc(k.gmail)+' · ':''}…${esc(k.tail)}</span><div class="kstat">${t('u_today')} <strong>${num(k.today||0)}</strong>${keyLeft(k.id,mods,A)}</div></td>${mods.map(m=>{const r=(A.status[m.name]||[]).find(x=>x.key_id===k.id);return `<td>${r?cell(r):''}</td>`}).join('')}</tr>`).join('');
 const nx=`<tr class="next"><td><b>${t('nextup')}</b></td>${mods.map(m=>{const r=(A.status[m.name]||[]).find(x=>x.state==='available'&&x.position===1);return `<td>${r?esc((r.label||'—')+' …'+r.tail):'<span class="mu">—</span>'}</td>`}).join('')}</tr>`;
-return st+`<div class="card"><div class="h"><b>${t('grid')}</b><span class="sp"></span><button class="btn" id="probe">${t('check')}</button></div><div class="scroll"><table>${head}${rows}${nx}</table></div>
+return st+ks+`<div class="card"><div class="h"><b>${t('grid')}</b><span class="sp"></span><button class="btn" id="probe">${t('check')}</button></div><div class="scroll"><table>${head}${rows}${nx}</table></div>
 <div class="legend"><span><span class="pill ok">Ready</span> ${t('lg_ready')}</span><span><span class="pill use">${t('inuse')}</span> ${t('lg_use')}</span><span><span class="pill wait">${t('usedup')}</span> ${t('lg_wait')}</span></div><div class="hint">${t('u_help')} ${t('u_reset')}: <b>${clock(new Date(A.count_reset_at).getTime()/1000)}</b></div><div class="hint">${t('checkhelp')}</div></div>`}
 /* ---------- wallet (user) ---------- */
 function walletCard(){const W=S.wallet,unl=W.pool_limit===null,pct=unl||!W.pool_limit?0:Math.min(100,W.pool_used/W.pool_limit*100);
