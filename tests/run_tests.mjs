@@ -112,9 +112,9 @@ try {
   r = await gen(tA);
   ok(r.s === 429 && /daily limit/.test(r.j.error) && r.j.resets_at, 'alice blocked at her daily limit', JSON.stringify(r.j));
   r = await gen(tA, ['no-such-model']);
-  ok(r.s === 400 || r.s === 429, 'unknown model refused');
+  ok(r.s === 200 || r.s === 429, 'unknown model: served by a hub model (or 429 when the daily limit is used up)');
   r = await gen(tB, ['no-such-model']);
-  ok(r.s === 400 && r.j.available_models, 'unknown model -> 400 with the allowed list');
+  ok(r.s === 200 && r.j._hub && r.j._hub.model !== 'no-such-model', 'unknown model -> answered by one of the hub\'s own models', JSON.stringify(r.j).slice(0, 160));
 
   console.log('usage report');
   r = await call('/api/state', { cookie: ck });
@@ -306,6 +306,15 @@ try {
   for (let i = 0; i < 9; i++) r = await call('/api/login', { method: 'POST', body: { username: 'boss', password: 'x' + i }, headers: { 'x-forwarded-for': '9.9.9.9' } });
   ok(r.s === 429, 'repeated wrong passwords are rate-limited');
 
+  console.log('works as a drop-in key in AI apps');
+  r = await fetch(HUB + '/v1beta/models/gemini-9-ultra:generateContent?key=' + tAdmin, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: 'hi' }] }] }) });
+  ok(r.status === 200, 'Gemini style: key in ?key= and a model name the hub does not run -> answered anyway', String(r.status));
+  r = await call('/v1/chat/completions', { method: 'POST', token: tAdmin, body: { model: 'gpt-4o', messages: [{ role: 'user', content: 'hi' }] } });
+  ok(r.s === 200 && r.j.choices && r.j.choices[0].message.content, 'OpenAI style with model "gpt-4o" -> answered by a hub model', JSON.stringify(r.j).slice(0, 160));
+  r = await fetch(HUB + '/v1beta/models/gemini-2.5-pro', { headers: { 'x-goog-api-key': tAdmin } });
+  ok(r.status === 200, 'model lookup for any name succeeds (apps check before use)');
+  r = await fetch(HUB + '/v1beta/models/x:generateContent?key=hub_notarealkey_000000000000', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  ok(r.status === 401, 'a wrong ?key= is refused');
   console.log('probe & key management');
   const kA = (await call('/api/state', { cookie: ck })).j.admin.profiles.find((p) => p.tail === 'AAAA').id;
   r = await call('/api/admin/keys.probe', { method: 'POST', cookie: ck, body: { id: kA } });

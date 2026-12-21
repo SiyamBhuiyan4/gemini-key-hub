@@ -38,6 +38,7 @@ u_today:['আজ','today'],u_left:['বাকি','left'],u_lim:['limit','limit'
 u_help:['প্রতিটি ঘরে: আজ কয়টা request হলো / Google-এর দিনের limit, আর কত % বাকি। % শুধু hub-এর নিজের গণনা — একই project-এর key অন্য কোথাও ব্যবহার হলে আসল বাকি কম হবে। Limit না জানলে hub প্রথম 429 থেকে নিজেই শিখে নেয় (Models-এ নিজেও বসাতে পারেন)।','Each cell: requests today / Google\'s daily limit, and the % left. The % is the hub\'s own count — if the same project is used elsewhere, the real remainder is lower. If the limit is unknown the hub learns it from Google\'s first 429 (you can also set it in Models).'],
 ks_h:['কোন key এখন চলবে','Which key works right now'],ks_ok:['চলবে','Works'],ks_part:['কিছু model চলবে','Partly'],ks_no:['এখন চলবে না','Not now'],ks_works:['চলছে','works'],
 ks_out:['শেষ','used up'],ks_back:['ফিরবে','back in'],ks_all:['সব model চলছে','all models work'],ks_help:['সবুজ = এই model-এ এখনই ব্যবহার করা যাবে। লাল = আজকের limit শেষ, পাশে কখন আবার চলবে।','Green = usable now. Red = today\'s limit used up, with when it comes back.'],
+cn_tools:['AI app-এ বসান','Use in AI apps'],
 t_logs:['লগ','Logs'],lg_h:['সাম্প্রতিক request','Recent requests'],lg_err:['শুধু error','Errors only'],lg_all:['সব','All'],lg_none:['এখনো কোনো request নেই','No requests yet'],
 bulk:['একসাথে অনেক key','Add many keys'],bulk_h:['প্রতি লাইনে একটা key। চাইলে সাথে Gmail আর একটা নাম (মাঝে স্পেস)।','One key per line. Optionally a Gmail and a name on the same line (space between).'],bulk_go:['যোগ করুন','Add all'],bulk_done:['শেষ','Done'],
 disc:['Google থেকে model আনুন','Fetch models from Google'],disc_h:['আপনার একটা key দিয়ে Google-এর model তালিকা আনা হয়েছে। যেগুলো চান টিক দিন।','Fetched from Google with one of your keys. Tick the ones you want.'],disc_add:['যোগ করুন','Add selected'],md_embed:['Embedding','Embedding'],
@@ -60,7 +61,7 @@ pw_h:['পাসওয়ার্ড বদলান','Change password'],pw_old
 checked:['যাচাই শেষ','Check finished'],err_net:['সার্ভারের সাথে যোগাযোগ হয়নি','Could not reach the server']
 };
 let LANG=localStorage.getItem('hubLang')||'bn';const t=k=>(TX[k]||[k,k])[LANG==='bn'?0:1];
-let S=null,ME=null,TAB=localStorage.getItem('hubTab')||'over',DOWN=false,BUSY=false,SNIP=localStorage.getItem('hubSnip')||'openai';
+let S=null,ME=null,TAB=localStorage.getItem('hubTab')||'over',DOWN=false,BUSY=false,SNIP=localStorage.getItem('hubSnip')||'tools';
 let CHAT=JSON.parse(sessionStorage.getItem('hubChat')||'[]'),CHATM=localStorage.getItem('hubChatModel')||'auto',SENDING=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=n=>Number(n||0).toLocaleString();
@@ -159,13 +160,33 @@ function usersTab(){const U=S.usage;const rows=U.map(u=>{const adm=u.role==='adm
 return `<div class="card"><div class="h"><b>${t('u_h')} (${U.length})</b><span class="sp"></span><a class="btn sec" href="/api/usage/csv?days=30" download>⬇ ${t('csv')}</a><button class="btn" data-a="uadd">${t('u_add')}</button></div><div class="hint" style="margin:-6px 0 10px">${t('u_help')}</div><div class="scroll"><table><tr><th>${t('user')}</th><th>${t('u_pool')}</th><th>${t('u_own')}</th><th>${t('u_tok')}</th><th>${t('u_treq')}</th><th>${t('u_ttok')}</th><th>${t('u_keys')}</th><th>${t('u_given')}</th><th>${t('u_last')}</th><th></th></tr>${rows}</table></div></div>`}
 /* ---------- connect (API keys + snippets) ---------- */
 function connectTab(){const T=isAdmin()?S.admin.tokens:S.tokens;const list=T.length?T.map(k=>`<div class="kc"><div class="av">🤖</div><div class="info"><b>${esc(k.name)} ${k.username&&isAdmin()?`<span class="pill ac">${esc(k.username)}</span>`:''}</b><span class="who"><span class="mono">hub_…${esc(k.tail)}</span> · ${t('tk_seen')}: ${k.last_used_at?ago(k.last_used_at):t('never')}</span></div><div class="acts"><button class="btn ghost sm d" data-a="deltk" data-id="${k.id}">${t('del')}</button></div></div>`).join(''):`<div class="empty" style="padding:20px"><div class="big">🤖</div><h3>${t('tk_none')}</h3></div>`;
-const S2=[['openai','OpenAI SDK / CLI'],['gemini','Gemini SDK'],['curl','curl'],['agent',t('cn_agent')]];
+const S2=[['tools',t('cn_tools')],['openai','OpenAI SDK / CLI'],['gemini','Gemini SDK / CLI'],['curl','curl'],['agent',t('cn_agent')]];
 return `<div class="card"><div class="h"><b>${t('tk_h')} (${T.length})</b><span class="sp"></span><button class="btn" data-a="addtk">${t('tk_add')}</button></div><div class="hint" style="margin:-6px 0 8px">${t('tk_help')}</div>${list}</div>
 <div class="card" style="margin-top:14px"><div class="h"><b>${t('cn_h')}</b></div><div class="hint" style="margin:-6px 0 12px">${t('cn_help')}</div><div class="seg">${S2.map(x=>`<button data-snip="${x[0]}" class="${SNIP===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>
 <div class="copyrow" style="margin-top:10px"><pre id="snip">${esc(snippet(SNIP,'YOUR_HUB_KEY'))}</pre><button class="btn sec sm" data-a="copysnip">${t('copy')}</button></div></div>`}
-function snippet(kind,tok){const B=S.base_url,m=(S.availability.models.find(x=>x.kind!=='tts'&&x.working)||S.availability.models.find(x=>x.kind!=='tts')||{name:'gemini-3.1-flash-lite'}).name;
+function snippet(kind,tok){const B=S.base_url;
+if(kind==='tools')return `# Your hub key works like a Gemini / OpenAI key in AI apps.
+# Pick the provider type the app offers and fill in these 3 fields:
+
+## Option A - "OpenAI compatible" / "Custom OpenAI" provider
+#   (Cursor, Cline, Roo Code, Continue, LibreChat, Open WebUI, n8n, Flowise, aider ...)
+Base URL : ${B}/v1
+API key  : ${tok}
+Model    : auto        (or any name - the hub answers with a model that works)
+
+## Option B - "Gemini" / "Google AI" provider with a custom endpoint
+Base URL : ${B}
+API key  : ${tok}
+Model    : any gemini-... name
+
+## Gemini CLI and Google's SDKs (environment variables)
+export GEMINI_API_KEY="${tok}"
+export GOOGLE_GEMINI_BASE_URL="${B}"
+
+# If the app only allows a fixed Google address, it cannot use the hub.`;
+const m=(S.availability.models.find(x=>x.kind!=='tts'&&x.working)||S.availability.models.find(x=>x.kind!=='tts')||{name:'gemini-3.1-flash-lite'}).name;
 if(kind==='openai')return `# Any tool that speaks the OpenAI API (agents, CLIs, SDKs):\nexport OPENAI_BASE_URL="${B}/v1"\nexport OPENAI_API_KEY="${tok}"\n# model: "auto" = the hub tries every model until one works\n\n# Python\nfrom openai import OpenAI\nclient = OpenAI(base_url="${B}/v1", api_key="${tok}")\nr = client.chat.completions.create(model="auto", messages=[{"role": "user", "content": "Hello"}])\nprint(r.choices[0].message.content)`;
-if(kind==='gemini')return `# Google's own SDK, pointed at the hub (pip install google-genai)\nfrom google import genai\nclient = genai.Client(api_key="${tok}", http_options={"base_url": "${B}"})\nr = client.models.generate_content(model="${m}", contents="Hello")\nprint(r.text)`;
+if(kind==='gemini')return `# Gemini CLI / Google's SDK, pointed at the hub\nexport GEMINI_API_KEY="${tok}"\nexport GOOGLE_GEMINI_BASE_URL="${B}"\n\n# Python (pip install google-genai)\nfrom google import genai\nclient = genai.Client(api_key="${tok}", http_options={"base_url": "${B}"})\nr = client.models.generate_content(model="${m}", contents="Hello")\nprint(r.text)`;
 if(kind==='curl')return `curl ${B}/v1/generate \\\n  -H "Authorization: Bearer ${tok}" -H "Content-Type: application/json" \\\n  -d '{"models": ["${m}"], "body": {"contents": [{"parts": [{"text": "Hello"}]}]}}'\n\n# voiceover (text to speech) -> WAV file:\ncurl ${B}/v1/audio/speech -H "Authorization: Bearer ${tok}" -H "Content-Type: application/json" \\\n  -d '{"input": "আজকের খবর", "voice": "Kore"}' -o voice.wav\n\n# what works right now + your wallet:\ncurl ${B}/v1/status -H "Authorization: Bearer ${tok}"`;
 return `Use my Gemini Key Hub for any Gemini / LLM calls.\nFirst read the guide: ${B}/v1/help\nMy hub API key is in the environment variable HUB_API_KEY (never print it).\nBefore a task, call ${B}/v1/status to see which models work right now;\nif a call returns 503, switch to one of the "alternatives" it lists.`}
 /* ---------- models (admin) ---------- */

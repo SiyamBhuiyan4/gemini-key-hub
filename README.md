@@ -34,6 +34,8 @@ key rotation (least-recently-used), used-up keys parked with reset time, one cal
   (private by default; the owner can share them with everyone).
 - Three ways in: hub style `/v1/generate`, OpenAI style `/v1/chat/completions` (model `auto`), Gemini style
   `/v1beta/models/<model>:generateContent` with `x-goog-api-key: hub_...`. Agents should read `/v1/help` first.
+- Use in AI apps: a hub key works as an OpenAI-compatible key (base URL `<hub>/v1`, model `auto`) or as a Gemini key
+  (base URL `<hub>`, key in `x-goog-api-key` or `?key=`). Unknown model names are served by the hub's own models.
 - Voice: `/v1/audio/speech` (OpenAI style) -> WAV from Gemini TTS. Embeddings: `/v1/embeddings` or Gemini `:embedContent`.
 - Admin: request log (errors filter), bulk key add, fetch model list from Google, CSV usage export, per-user per-minute limit,
   same-Google-project check on every new key (Files API marker), sessions reset on password change.
