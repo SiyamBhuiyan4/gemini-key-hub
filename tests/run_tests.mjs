@@ -152,7 +152,7 @@ try {
   r = await call('/v1/lease', { method: 'POST', token: tAdmin, body: { models: [M] } });
   ok(r.s === 503 && 'next_available_at' in r.j, 'no free key -> 503 with next time', JSON.stringify(r.j));
   r = await gen(tB);
-  ok(r.s === 503, 'proxy also sees keys busy/used-up -> 503');
+  ok((r.s === 200 && r.j._hub.model !== M) || r.s === 503, 'proxy: keys for the asked model busy -> another model answers (or 503 if none)', JSON.stringify(r.j).slice(0, 160));
   r = await call('/v1/lease/' + l1.j.lease_id + '/release', { method: 'POST', token: tAdmin, body: { outcome: 'ok', requests: 5 } });
   ok(r.s === 200, 'release ok');
   r = await call('/v1/lease/' + l1.j.lease_id + '/release', { method: 'POST', token: tAdmin, body: { outcome: 'ok' } });
@@ -237,7 +237,7 @@ try {
   const held = [];
   for (let i = 0; i < 6; i++) { const l = await call('/v1/lease', { method: 'POST', token: tAdmin, body: { models: [M], ttl: 60 } }); if (l.s === 200) held.push(l.j.lease_id); }
   r = await gen(tAdmin, [M]);
-  ok(r.s === 503 && Array.isArray(r.j.alternatives) && r.j.alternatives.length > 0 && r.h.get('retry-after'), '503 lists working alternatives + Retry-After', JSON.stringify(r.j));
+  ok(r.s === 200 && r.j._hub.model !== M, 'every key busy on the asked model: the hub answers with another model by itself', JSON.stringify(r.j).slice(0, 200));
   for (const id of held) await call('/v1/lease/' + id + '/release', { method: 'POST', token: tAdmin, body: { outcome: 'unused' } });
 
   console.log('Google "high demand" (503) is not the key\'s fault');
@@ -246,7 +246,7 @@ try {
   r = await gen(tAdmin, ['gemini-flash-latest', M]);
   ok(r.s === 200 && r.j._hub.model === M, 'busy model is skipped, the next model answers', JSON.stringify(r.j).slice(0, 200));
   r = await gen(tAdmin, ['gemini-flash-latest']);
-  ok(r.s === 503 && /busy/.test(r.j.error) && r.h.get('retry-after'), 'only a busy model: clear "Google is busy" answer', JSON.stringify(r.j).slice(0, 200));
+  ok(r.s === 200 && r.j._hub.model !== 'gemini-flash-latest', 'only the busy model asked: another model answers, no "high demand" error', JSON.stringify(r.j).slice(0, 200));
   for (const c of letters) await mock(mk(c), 'gemini-flash-latest', 'ok');
   r = await gen(tAdmin, ['gemini-flash-latest']);
   ok(r.s === 200, 'once Google recovers the same keys work at once (no cooldown, no penalty)', JSON.stringify(r.j).slice(0, 200));
