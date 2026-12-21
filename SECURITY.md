@@ -28,3 +28,21 @@
 - Delete `ADMIN_PASSWORD` from the environment after the first sign-in.
 
 Found a problem? Please open a private security advisory on GitHub instead of a public issue.
+
+## Per-key safety rules
+
+Every hub API key can carry its own rules (Connect page → 🛡 Safety rules). All are optional.
+
+| Rule | What it stops |
+|---|---|
+| Max requests per day / per minute | a leaked or abused key burning the whole pool |
+| What it may be used for (text / voice / embedding) | a chatbot key being used to make voice |
+| Max tokens per answer | huge answers draining quota |
+| Expires after N days | forgotten keys living forever |
+| Only from these IPs | use from anywhere but your own server |
+| Auto-pause after N different IPs a day | a key that leaked: it stops itself and the reason shows on the page and in Activity |
+
+Owners can pause and resume a key, and make a new secret for it (the old one stops at once; rules and history stay).
+Callers that keep sending wrong keys are slowed down (30 per address per 10 minutes).
+
+Website chatbots: keep the hub key on your server, never in browser JavaScript.
