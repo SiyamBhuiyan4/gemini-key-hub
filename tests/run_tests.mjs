@@ -61,6 +61,7 @@ try {
   ok(r.s === 200, 'Gmail is optional');
   await call('/api/admin/keys.delete', { method: 'POST', cookie: ck, body: { id: r.j.id } });
   ok((await add('not-an-email', mk('R'))).s === 400, 'a filled Gmail must look like an email');
+  // (Google 'high demand' handling is tested in the 503 section below)
   await call('/api/admin/models.save', { method: 'POST', cookie: ck, body: { name: 'made-up-model', kind: 'embed' } });
   await call('/api/admin/models.save', { method: 'POST', cookie: ck, body: { name: 'gemini-embedding-001', kind: 'embed', enabled: false } });
   r = await add('', mk('S'));
@@ -238,6 +239,17 @@ try {
   r = await gen(tAdmin, [M]);
   ok(r.s === 503 && Array.isArray(r.j.alternatives) && r.j.alternatives.length > 0 && r.h.get('retry-after'), '503 lists working alternatives + Retry-After', JSON.stringify(r.j));
   for (const id of held) await call('/v1/lease/' + id + '/release', { method: 'POST', token: tAdmin, body: { outcome: 'unused' } });
+
+  console.log('Google "high demand" (503) is not the key\'s fault');
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  for (const c of letters) await mock(mk(c), 'gemini-flash-latest', 'overloaded');
+  r = await gen(tAdmin, ['gemini-flash-latest', M]);
+  ok(r.s === 200 && r.j._hub.model === M, 'busy model is skipped, the next model answers', JSON.stringify(r.j).slice(0, 200));
+  r = await gen(tAdmin, ['gemini-flash-latest']);
+  ok(r.s === 503 && /busy/.test(r.j.error) && r.h.get('retry-after'), 'only a busy model: clear "Google is busy" answer', JSON.stringify(r.j).slice(0, 200));
+  for (const c of letters) await mock(mk(c), 'gemini-flash-latest', 'ok');
+  r = await gen(tAdmin, ['gemini-flash-latest']);
+  ok(r.s === 200, 'once Google recovers the same keys work at once (no cooldown, no penalty)', JSON.stringify(r.j).slice(0, 200));
 
   console.log('per-minute limit');
   await call('/api/admin/users.create', { method: 'POST', cookie: ck, body: { username: 'speedy', password: 'password-speedy', daily_limit: 100, rpm_limit: 2 } });
