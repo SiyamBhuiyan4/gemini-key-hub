@@ -33,8 +33,12 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         key = self.headers.get("x-goog-api-key", "")
         if self.path.startswith("/v1beta/models"):
-            return self._send(200, {"models": [{"name": "models/gemini-3.1-flash-lite", "supportedGenerationMethods": ["generateContent"]},
-                                               {"name": "models/gemini-embedding-001", "supportedGenerationMethods": ["embedContent"]}]})
+            if key.startswith("AIzaBAD"):
+                return self._send(400, {"error": {"code": 400, "message": "API key not valid.", "status": "INVALID_ARGUMENT"}})
+            gen = ["generateContent", "countTokens"]
+            return self._send(200, {"models": [{"name": "models/" + n, "supportedGenerationMethods": gen} for n in
+                                               ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-2.5-flash-preview-tts", "gone-model"]]
+                                    + [{"name": "models/gemini-embedding-001", "supportedGenerationMethods": ["embedContent"]}]})
         if self.path.startswith("/v1beta/files"):
             if key.startswith("AIzaBAD"):
                 return self._send(400, {"error": {"code": 400, "message": "API key not valid."}})

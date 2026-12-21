@@ -61,6 +61,15 @@ try {
   ok(r.s === 200, 'Gmail is optional');
   await call('/api/admin/keys.delete', { method: 'POST', cookie: ck, body: { id: r.j.id } });
   ok((await add('not-an-email', mk('R'))).s === 400, 'a filled Gmail must look like an email');
+  await call('/api/admin/models.save', { method: 'POST', cookie: ck, body: { name: 'made-up-model', kind: 'embed' } });
+  await call('/api/admin/models.save', { method: 'POST', cookie: ck, body: { name: 'gemini-embedding-001', kind: 'embed', enabled: false } });
+  r = await add('', mk('S'));
+  const ms = (await call("/api/state", { cookie: ck })).j;
+  const mm = (n) => (ms.admin.models || []).find((m) => m.name === n);
+  ok(r.s === 200 && mm('made-up-model') && !mm('made-up-model').enabled, 'a model Google does not offer is switched off');
+  ok(mm('gemini-embedding-001') && mm('gemini-embedding-001').enabled, 'a kind with no working model gets one from Google');
+  await call('/api/admin/models.delete', { method: 'POST', cookie: ck, body: { name: 'made-up-model' } });
+  await call('/api/admin/keys.delete', { method: 'POST', cookie: ck, body: { id: r.j.id } });
   r = await add('anika+x@googlemail.com', mk('D'));
   ok(r.s === 200, 'same Gmail, different Google project: allowed (separate quota)');
   await call('/api/admin/keys.delete', { method: 'POST', cookie: ck, body: { id: r.j.id } });
