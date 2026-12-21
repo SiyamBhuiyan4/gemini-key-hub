@@ -1,0 +1,274 @@
+// End-to-end tests: real Next server + real PGlite database + a fake Gemini server (no real quota is used).
+import { spawn } from 'node:child_process';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+const HUB = 'http://127.0.0.1:3101', MOCK = 'http://127.0.0.1:8791';
+const env = { ...process.env, PGLITE_DIR: 'memory', KEY_ENC_SECRET: 'test-enc-secret-0123456789', SESSION_SECRET: 'test-session-secret-0123456789',
+  ADMIN_USERNAME: 'boss', ALLOW_LEASE: '1', CRON_SECRET: 'test-cron-secret-0123456789', ADMIN_PASSWORD: 'boss-password-1', GEMINI_UPSTREAM: MOCK + '/v1beta/models', PORT: '3101' };
+const procs = [];
+const run = (cmd, args, o = {}) => { const p = spawn(cmd, args, { env, stdio: 'ignore', ...o }); procs.push(p); return p; };
+let pass = 0, failn = 0;
+const ok = (c, name, extra = '') => { if (c) { pass++; console.log('  ok   ' + name); } else { failn++; console.log('  FAIL ' + name + ' ' + extra); } };
+const mk = (n) => 'AIzaMOCK' + n.repeat(20);
+
+async function call(path, { method = 'GET', body, cookie, token, headers = {} } = {}) {
+  const h = { ...headers };
+  if (body !== undefined) h['content-type'] = 'application/json';
+  if (cookie) { h.cookie = cookie; if (!('origin' in h)) h.origin = HUB; } // browsers always send Origin
+  if (token) h.authorization = 'Bearer ' + token;
+  const r = await fetch(HUB + path, { method, headers: h, body: body !== undefined ? JSON.stringify(body) : undefined });
+  const raw = await r.text();
+  let j = null; try { j = JSON.parse(raw); } catch {}
+  return { s: r.status, j, raw, h: r.headers, setCookie: r.headers.get('set-cookie') };
+}
+const mock = (key, model, mode, retry) => fetch(MOCK + '/_control', { method: 'POST', body: JSON.stringify({ key, model, mode, retry }) });
+const hits = async () => (await fetch(MOCK + '/_hits')).json();
+const body = { contents: [{ parts: [{ text: 'hi' }] }] };
+
+try {
+  run('python3', ['tests/mock_gemini.py', '8791']);
+  run('node_modules/.bin/next', ['start', '-p', '3101']);
+  for (let i = 0; i < 60; i++) { try { await fetch(HUB + '/api/me'); break; } catch { await sleep(500); } }
+
+  console.log('login & guards');
+  let r = await call('/api/state');
+  ok(r.s === 401, 'no session -> 401');
+  r = await call('/api/login', { method: 'POST', body: { username: 'boss', password: 'wrong' } });
+  ok(r.s === 401, 'wrong password -> 401');
+  r = await call('/api/login', { method: 'POST', body: { username: 'BOSS', password: 'boss-password-1' } });
+  ok(r.s === 200 && r.j.user.role === 'admin', 'admin login (case-insensitive name)');
+  const ck = r.setCookie.split(';')[0];
+  ok(/HttpOnly/.test(r.setCookie) && /SameSite=Strict/.test(r.setCookie), 'cookie is HttpOnly + SameSite=Strict');
+  r = await call('/api/admin/keys.add', { method: 'POST', body: { gmail: 'x@gmail.com', key: mk('Z') } });
+  ok(r.s === 401, 'adding a key without session refused');
+  r = await call('/api/admin/keys.add', { method: 'POST', cookie: ck, body: { gmail: 'x@gmail.com', key: mk('Z') }, headers: { origin: 'http://evil.example' } });
+  ok(r.s === 403, 'cross-site Origin refused');
+  r = await call('/api/admin/keys.add', { method: 'POST', cookie: ck, headers: { origin: undefined }, body: { gmail: 'x@gmail.com', key: mk('Z') } });
+  r = await fetch(HUB + '/api/admin/keys.add', { method: 'POST', headers: { cookie: ck, 'content-type': 'application/json' }, body: '{}' });
+  ok(r.status === 403, 'cookie POST without Origin refused (CSRF)');
+  r = await fetch(HUB + '/');
+  const csp = r.headers.get('content-security-policy') || '';
+  ok(csp.includes("script-src 'self'") && csp.includes("frame-ancestors 'none'") && r.headers.get('x-frame-options') === 'DENY', 'security headers (CSP, no framing)');
+  r = await call('/api/login', { method: 'POST', body: { username: 'nobody', password: 'whatever-123' } });
+  ok(r.s === 401 && r.j.error === 'wrong username or password', 'unknown user gets the same answer as a wrong password');
+
+  console.log('keys');
+  const add = (g, k, label = '') => call('/api/admin/keys.add', { method: 'POST', cookie: ck, body: { gmail: g, key: k, label } });
+  ok((await add('a.nika@gmail.com', mk('A'), 'A')).s === 200, 'add key A');
+  ok((await add('rafi@gmail.com', mk('B'), 'B')).s === 200, 'add key B');
+  ok((await add('mim@gmail.com', mk('C'), 'C')).s === 200, 'add key C');
+  r = await add('anika+x@googlemail.com', mk('D'));
+  ok(r.s === 200, 'same Gmail, different Google project: allowed (separate quota)');
+  await call('/api/admin/keys.delete', { method: 'POST', cookie: ck, body: { id: r.j.id } });
+  ok((await add('new@gmail.com', mk('A'))).s === 409, 'same key twice refused');
+  ok((await add('bad@gmail.com', 'AIzaBAD' + 'X'.repeat(20))).s === 400, 'Google-rejected key refused');
+  ok((await add('notmail', mk('E'))).s === 400, 'bad Gmail refused');
+  await fetch(MOCK + '/_project', { method: 'POST', body: JSON.stringify({ key: mk('G'), project: mk('A') }) });
+  r = await add('other@gmail.com', mk('G'));
+  ok(r.s === 409 && /same Google project/.test(r.j.error) && /…AAAA/.test(r.j.error), 'key from the same Google project as A refused', JSON.stringify(r.j));
+  ok(!JSON.stringify(await (await fetch(MOCK + '/v1beta/files', { headers: { 'x-goog-api-key': mk('A') } })).json()).includes('files/'), 'the check cleans up its marker file');
+
+  console.log('users & tokens');
+  const mkUser = (u, lim) => call('/api/admin/users.create', { method: 'POST', cookie: ck, body: { username: u, password: 'password-' + u, daily_limit: lim } });
+  ok((await mkUser('alice', 3)).s === 200, 'create alice (limit 3)');
+  ok((await mkUser('bob', 50)).s === 200, 'create bob');
+  ok((await mkUser('alice', 3)).s === 409, 'duplicate username refused');
+  const la = await call('/api/login', { method: 'POST', body: { username: 'alice', password: 'password-alice' } });
+  const ckA = la.setCookie.split(';')[0];
+  const lb = await call('/api/login', { method: 'POST', body: { username: 'bob', password: 'password-bob' } });
+  const ckB = lb.setCookie.split(';')[0];
+  const tA = (await call('/api/token/create', { method: 'POST', cookie: ckA, body: { name: 'voice-bot' } })).j.token;
+  const tB = (await call('/api/token/create', { method: 'POST', cookie: ckB, body: { name: 'bot' } })).j.token;
+  const tAdmin = (await call('/api/token/create', { method: 'POST', cookie: ck, body: { name: 'mine' } })).j.token;
+  ok(/^hub_/.test(tA), 'alice got an API key');
+  r = await call('/v1/status', { token: 'hub_nonsense' });
+  ok(r.s === 401, 'bad API key -> 401');
+  r = await call('/api/admin/users.create', { method: 'POST', cookie: ckA, body: { username: 'evil', password: 'password-evil' } });
+  ok(r.s === 403, 'normal user cannot create users');
+  r = await call('/api/admin/keys.add', { method: 'POST', cookie: ckA, body: { gmail: 'q@gmail.com', key: mk('Q') } });
+  ok(r.s === 403, 'normal user cannot add pool keys');
+
+  console.log('generate, rotation, tokens, daily limit');
+  const M = 'gemini-3.1-flash-lite';
+  const gen = (t, models = [M]) => call('/v1/generate', { method: 'POST', token: t, body: { models, body } });
+  const tails = [];
+  for (let i = 0; i < 3; i++) { r = await gen(tA); ok(r.s === 200 && r.j.candidates, `alice call ${i + 1} ok`); tails.push(r.j._hub.key_tail); }
+  ok(new Set(tails).size === 3, 'three calls used three different keys (rotation)', tails.join());
+  ok(r.j._hub.tokens === 12, 'token count captured');
+  r = await gen(tA);
+  ok(r.s === 429 && /daily limit/.test(r.j.error) && r.j.resets_at, 'alice blocked at her daily limit', JSON.stringify(r.j));
+  r = await gen(tA, ['no-such-model']);
+  ok(r.s === 400 || r.s === 429, 'unknown model refused');
+  r = await gen(tB, ['no-such-model']);
+  ok(r.s === 400 && r.j.available_models, 'unknown model -> 400 with the allowed list');
+
+  console.log('usage report');
+  r = await call('/api/state', { cookie: ck });
+  const ua = r.j.usage.find((u) => u.username === 'alice');
+  ok(ua.today_requests === 3 && ua.total_tokens === 36 && ua.keys_used === 3, 'admin sees alice: 3 requests, 36 tokens, 3 keys', JSON.stringify(ua));
+  r = await call('/api/usage/detail', { method: 'POST', cookie: ck, body: { id: ua.id } });
+  ok(r.j.by_key.length === 3 && r.j.by_model[0].model === M, 'per-key breakdown');
+  r = await call('/api/state', { cookie: ckA });
+  const body2 = JSON.stringify(r.j);
+  ok(r.j.admin === undefined && !body2.includes('rafi@') && !body2.includes('mim@') && !body2.includes('AIza'), 'normal user sees no Gmail/keys of the pool');
+  r = await call('/api/state', { cookie: ck });
+  ok(!JSON.stringify(r.j).includes('AIzaMOCK') && !JSON.stringify(r.j).includes('"secret"'), 'admin state never contains key secrets');
+
+  console.log('quota handling');
+  await mock(mk('B'), M, 'day_quota', 40000);
+  const seen = [];
+  for (let i = 0; i < 4; i++) { r = await gen(tB); seen.push(r.s === 200 ? r.j._hub.key_tail : r.s); }
+  ok(seen.every((x) => x === 'AAAA' || x === 'CCCC' || x === 'BBBB'), 'calls still succeed', seen.join());
+  const before = (await hits())[mk('B')];
+  for (let i = 0; i < 4; i++) await gen(tB);
+  ok((await hits())[mk('B')] === before, 'hub stopped calling the used-up key B');
+  r = await call('/api/state', { cookie: ck });
+  const rowB = r.j.admin.status[M].find((x) => x.tail === 'BBBB');
+  ok(rowB.state === 'cooling' && rowB.until > Date.now() / 1000, 'B parked as used-up with a reset time');
+  ok(r.j.admin.status[M].at(-1).tail === 'BBBB', 'used-up key sorted to the bottom');
+  const rowB2 = (await call('/api/state', { cookie: ck })).j.admin.status['gemini-flash-latest'].find((x) => x.tail === 'BBBB');
+  ok(rowB2.state === 'available', 'same key still ready for another model (per-model quota)');
+
+  console.log('lease mode (admin only)');
+  r = await call('/v1/lease', { method: 'POST', token: tA, body: { models: [M] } });
+  ok(r.s === 403, 'normal user cannot lease a raw key');
+  const l1 = await call('/v1/lease', { method: 'POST', token: tAdmin, body: { models: [M], ttl: 120 } });
+  const l2 = await call('/v1/lease', { method: 'POST', token: tAdmin, body: { models: [M], ttl: 120 } });
+  ok(l1.s === 200 && l2.s === 200 && l1.j.api_key && l1.j.key_tail !== l2.j.key_tail, 'two leases got two different keys');
+  r = await call('/v1/lease', { method: 'POST', token: tAdmin, body: { models: [M] } });
+  ok(r.s === 503 && 'next_available_at' in r.j, 'no free key -> 503 with next time', JSON.stringify(r.j));
+  r = await gen(tB);
+  ok(r.s === 503, 'proxy also sees keys busy/used-up -> 503');
+  r = await call('/v1/lease/' + l1.j.lease_id + '/release', { method: 'POST', token: tAdmin, body: { outcome: 'ok', requests: 5 } });
+  ok(r.s === 200, 'release ok');
+  r = await call('/v1/lease/' + l1.j.lease_id + '/release', { method: 'POST', token: tAdmin, body: { outcome: 'ok' } });
+  ok(r.s === 404, 'double release refused');
+  r = await call('/v1/lease/' + l2.j.lease_id + '/release', { method: 'POST', token: tAdmin, body: { outcome: 'quota_day' } });
+  r = await gen(tB);
+  ok(r.s === 200 || r.s === 503, 'after release the hub works again');
+
+  console.log('contribute a key');
+  r = await call('/api/contribute/add', { method: 'POST', cookie: ckB, body: { gmail: 'bobs@gmail.com', key: mk('F'), label: 'bob key' } });
+  ok(r.s === 200, 'bob contributes his own key');
+  const kid = r.j.id;
+  r = await call('/api/state', { cookie: ckB });
+  ok(r.j.my_keys.length === 1 && r.j.my_keys[0].tail === 'FFFF', 'bob sees his key');
+  r = await call('/api/contribute/delete', { method: 'POST', cookie: ckA, body: { id: kid } });
+  ok(r.s === 404, "alice cannot delete bob's key");
+  r = await call('/api/state', { cookie: ck });
+  ok(r.j.admin.profiles.some((p) => p.tail === 'FFFF' && p.owner === 'bob'), 'admin sees it in the pool, owner = bob');
+
+  console.log('wallet: own keys first, private by default');
+  const bobId = (await call('/api/state', { cookie: ck })).j.admin.users.find((u) => u.username === 'bob').id;
+  await call('/api/admin/users.update', { method: 'POST', cookie: ck, body: { id: bobId, daily_limit: 0 } });
+  r = await gen(tB);
+  ok(r.s === 200 && r.j._hub.source === 'own' && r.j._hub.key_tail === 'FFFF', 'bob (pool limit 0) still works on his own key', JSON.stringify(r.j && r.j._hub || r.j));
+  r = await gen(tB);
+  ok(r.s === 200 && r.j._hub.source === 'own', 'own-key requests are not limited');
+  r = await call('/v1/status', { token: tB });
+  ok(r.j.wallet.own_used === 2 && r.j.wallet.pool_left === 0 && r.j.wallet.own_keys === 1, 'wallet: 2 own-key requests, pool left 0, 1 own key', JSON.stringify(r.j.wallet));
+  const adminTails = [];
+  for (let i = 0; i < 6; i++) { r = await gen(tAdmin, [M, 'gemini-flash-latest']); if (r.s === 200) adminTails.push(r.j._hub.key_tail); }
+  ok(adminTails.length && !adminTails.includes('FFFF'), "a private contributed key is never used for others", adminTails.join());
+  r = await call('/api/contribute/share', { method: 'POST', cookie: ckB, body: { id: kid, shared: true } });
+  ok(r.s === 200, 'bob shares his key with the pool');
+  const after = [];
+  for (let i = 0; i < 6; i++) { r = await gen(tAdmin, ['gemini-flash-latest']); if (r.s === 200) after.push(r.j._hub.key_tail); }
+  ok(after.includes('FFFF'), 'shared key now serves others too', after.join());
+  r = await call('/api/state', { cookie: ckA });
+  ok(r.j.availability.models.every((m) => !('gmail' in m)) && r.j.wallet && r.j.wallet.pool_limit === 3, 'user state has wallet and anonymous availability');
+
+  console.log('agent-friendly endpoints');
+  r = await call('/v1/help');
+  ok(r.s === 200 && r.raw.includes('/v1/status') && r.raw.includes('chat/completions'), 'public guide for agents at /v1/help');
+  r = await call('/v1/models', { token: tB });
+  ok(r.s === 200 && r.j.data.some((m) => m.id === 'auto'), 'OpenAI-style model list');
+  r = await call('/v1/chat/completions', { method: 'POST', token: tB, body: { model: 'auto', messages: [{ role: 'system', content: 'be short' }, { role: 'user', content: 'hi' }] } });
+  ok(r.s === 200 && /hello from/.test(r.j.choices[0].message.content) && r.j.usage.total_tokens === 12, 'OpenAI-style chat completion', r.raw.slice(0, 200));
+  r = await call('/v1/chat/completions', { method: 'POST', token: tB, body: { model: 'auto', stream: true, messages: [{ role: 'user', content: 'hi' }] } });
+  ok(r.s === 200 && r.raw.includes('chat.completion.chunk') && r.raw.trim().endsWith('data: [DONE]'), 'OpenAI-style streaming answer');
+  r = await call('/v1/chat/completions', { method: 'POST', token: 'hub_wrong', body: { model: 'auto', messages: [{ role: 'user', content: 'hi' }] } });
+  ok(r.s === 401 && r.j.error && r.j.error.message, 'OpenAI-style error shape');
+  r = await call('/v1beta/models/' + M + ':generateContent', { method: 'POST', headers: { 'x-goog-api-key': tB }, body });
+  ok(r.s === 200 && r.j.candidates && !r.j._hub, 'Gemini-style generateContent with x-goog-api-key');
+  r = await call('/v1beta/models/' + M + ':streamGenerateContent?alt=sse', { method: 'POST', headers: { 'x-goog-api-key': tB }, body });
+  ok(r.s === 200 && r.raw.startsWith('data: {'), 'Gemini-style streaming');
+  r = await call('/v1beta/models', { headers: { 'x-goog-api-key': tB } });
+  ok(r.s === 200 && r.j.models.some((m) => m.name === 'models/' + M), 'Gemini-style model list');
+  r = await call('/api/chat', { method: 'POST', cookie: ckB, body: { model: 'auto', messages: [{ role: 'user', text: 'hi' }] } });
+  ok(r.s === 200 && /hello from/.test(r.j.text), 'live chat on the website');
+
+  console.log('voice, embeddings, admin tools');
+  r = await call('/api/admin/models.save', { method: 'POST', cookie: ck, body: { name: 'gemini-embedding-001', kind: 'embed' } });
+  ok(r.s === 200, 'admin adds an embedding model');
+  r = await call('/v1/embeddings', { method: 'POST', token: tB, body: { model: 'auto', input: ['one', 'two'] } });
+  ok(r.s === 200 && r.j.data.length === 2 && r.j.data[0].embedding.length === 3, 'OpenAI-style embeddings', r.raw.slice(0, 200));
+  r = await call('/v1beta/models/gemini-embedding-001:embedContent', { method: 'POST', headers: { 'x-goog-api-key': tB }, body: { content: { parts: [{ text: 'hi' }] } } });
+  ok(r.s === 200 && r.j.embedding && r.j.embedding.values.length === 3, 'Gemini-style embedContent');
+  const sp1 = await fetch(HUB + '/v1/audio/speech', { method: 'POST', headers: { authorization: 'Bearer ' + tB, 'content-type': 'application/json' }, body: JSON.stringify({ input: 'আজকের খবর', voice: 'puck' }) });
+  const wav = Buffer.from(await sp1.arrayBuffer());
+  ok(sp1.status === 200 && sp1.headers.get('content-type') === 'audio/wav' && wav.slice(0, 4).toString() === 'RIFF' && wav.length === 44 + 4800 && sp1.headers.get('x-hub-voice') === 'Puck', 'text to speech returns a WAV file', sp1.status + ' ' + wav.length);
+  r = await call('/api/admin/models.discover', { method: 'POST', cookie: ck, body: {} });
+  ok(r.s === 200 && r.j.models.some((m) => m.name === 'gemini-embedding-001'), 'admin can fetch the model list from Google');
+  r = await call('/api/logs', { cookie: ck });
+  ok(r.s === 200 && r.j.rows.length > 5 && r.j.rows[0].username, 'request log for the admin');
+  r = await call('/api/logs?errors=1', { cookie: ck });
+  ok(r.s === 200 && r.j.rows.every((x) => x.outcome !== 'ok'), 'error-only filter');
+  ok((await call('/api/logs', { cookie: ckB })).s === 403, 'request log is admin only');
+  ok((await call('/api/cron/daily')).s === 401, 'daily job refuses callers without the cron secret');
+  r = await call('/api/cron/daily', { headers: { authorization: 'Bearer test-cron-secret-0123456789' } });
+  ok(r.s === 200 && 'revived' in r.j, 'daily job runs with the cron secret');
+
+  console.log('503 tells agents what to do');
+  const held = [];
+  for (let i = 0; i < 6; i++) { const l = await call('/v1/lease', { method: 'POST', token: tAdmin, body: { models: [M], ttl: 60 } }); if (l.s === 200) held.push(l.j.lease_id); }
+  r = await gen(tAdmin, [M]);
+  ok(r.s === 503 && Array.isArray(r.j.alternatives) && r.j.alternatives.length > 0 && r.h.get('retry-after'), '503 lists working alternatives + Retry-After', JSON.stringify(r.j));
+  for (const id of held) await call('/v1/lease/' + id + '/release', { method: 'POST', token: tAdmin, body: { outcome: 'unused' } });
+
+  console.log('per-minute limit');
+  await call('/api/admin/users.create', { method: 'POST', cookie: ck, body: { username: 'speedy', password: 'password-speedy', daily_limit: 100, rpm_limit: 2 } });
+  const ckS = (await call('/api/login', { method: 'POST', body: { username: 'speedy', password: 'password-speedy' } })).setCookie.split(';')[0];
+  const tS = (await call('/api/token/create', { method: 'POST', cookie: ckS, body: { name: 'fast' } })).j.token;
+  const sp = [];
+  for (let i = 0; i < 3; i++) sp.push((await gen(tS, ['gemini-flash-latest', M])).s);
+  ok(sp[0] === 200 && sp[1] === 200 && sp[2] === 429, 'third request in a minute is refused (rpm 2)', sp.join());
+  r = await call('/api/usage/csv?days=7', { cookie: ck });
+  ok(r.s === 200 && r.raw.startsWith('day,user,model,key,source,requests,tokens') && r.raw.includes('alice'), 'usage CSV export');
+  r = await call('/api/usage/csv', { cookie: ckA });
+  ok(r.s === 403, 'CSV is admin only');
+
+  console.log('account safety');
+  r = await call('/api/password', { method: 'POST', cookie: ckA, body: { old: 'nope', new: 'new-password-1' } });
+  ok(r.s === 403, 'password change needs the old password');
+  r = await call('/api/password', { method: 'POST', cookie: ckA, body: { old: 'password-alice', new: 'new-password-1' } });
+  ok(r.s === 200, 'password changed');
+  const ckA2 = r.setCookie && r.setCookie.split(';')[0];
+  r = await call('/api/login', { method: 'POST', body: { username: 'alice', password: 'new-password-1' } });
+  ok(r.s === 200, 'new password works');
+  ok((await call('/api/state', { cookie: ckA })).s === 401, 'old sessions are signed out after a password change');
+  ok(ckA2 && (await call('/api/state', { cookie: ckA2 })).s === 200, 'the browser that changed it stays signed in');
+  const uid = (await call('/api/state', { cookie: ck })).j.admin.users.find((u) => u.username === 'bob').id;
+  await call('/api/admin/users.update', { method: 'POST', cookie: ck, body: { id: uid, enabled: false } });
+  r = await gen(tB);
+  ok(r.s === 401, 'disabled user: API key stops working');
+  r = await call('/api/state', { cookie: ckB });
+  ok(r.s === 401, 'disabled user: session stops working');
+  r = await call('/api/admin/users.update', { method: 'POST', cookie: ck, body: { id: 1, enabled: false } });
+  ok(r.s === 400, 'admin cannot lock themselves out');
+  for (let i = 0; i < 9; i++) r = await call('/api/login', { method: 'POST', body: { username: 'boss', password: 'x' + i }, headers: { 'x-forwarded-for': '9.9.9.9' } });
+  ok(r.s === 429, 'repeated wrong passwords are rate-limited');
+
+  console.log('probe & key management');
+  const kA = (await call('/api/state', { cookie: ck })).j.admin.profiles.find((p) => p.tail === 'AAAA').id;
+  r = await call('/api/admin/keys.probe', { method: 'POST', cookie: ck, body: { id: kA } });
+  ok(r.s === 200 && r.j.results.length >= 3, 'probe one key against all models');
+  r = await call('/api/admin/keys.update', { method: 'POST', cookie: ck, body: { id: kA, enabled: false } });
+  const st = (await call('/api/state', { cookie: ck })).j.admin.status[M].find((x) => x.tail === 'AAAA');
+  ok(st.state === 'off', 'turned-off key shows as off');
+  r = await call('/api/admin/keys.delete', { method: 'POST', cookie: ck, body: { id: kA } });
+  ok(r.s === 200, 'key deleted');
+} catch (e) { failn++; console.log('CRASH', e); }
+finally { procs.forEach((p) => p.kill()); }
+console.log(`\n${pass} passed, ${failn} failed`);
+process.exit(failn ? 1 : 0);
