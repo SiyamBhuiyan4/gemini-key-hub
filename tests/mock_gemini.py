@@ -105,7 +105,7 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, {"embeddings": [{"values": [0.1, 0.2, 0.3]} for _ in body.get("requests", [])]})
         if "tts" in model:
             import base64
-            return self._send(200, {"candidates": [{"content": {"parts": [{"inlineData": {"mimeType": "audio/L16;codec=pcm;rate=24000", "data": base64.b64encode(b"\x00\x01" * 2400).decode()}}]}}]})
+            return self._send(200, {"candidates": [{"content": {"parts": [{"inlineData": {"mimeType": "audio/L16;codec=pcm;rate=24000", "data": base64.b64encode(b"\x00\x01" * (3_000_000 if "LONG_VOICE" in json.dumps(body) else 2400)).decode()}}]}}]})
         return self._send(200, {"candidates": [{"content": {"parts": [{"text": f"hello from {key[-4:]} via {model}"}]}}], "usageMetadata": {"promptTokenCount": 7, "candidatesTokenCount": 5, "totalTokenCount": 12}})
 
 

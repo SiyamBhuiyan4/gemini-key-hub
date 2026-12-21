@@ -321,6 +321,15 @@ try {
   ok(r.s === 200 && r.j.model !== 'gemini-3.5-flash-lite', 'auto prefers models with a roomy daily limit over a 20/day one', r.j.model);
   await call('/api/admin/models.save', { method: 'POST', cookie: ck, body: { name: 'gemini-3.5-flash-lite', kind: 'text', rpd: 0 } });
   await call('/api/admin/models.save', { method: 'POST', cookie: ck, body: { name: 'gemini-3.1-flash-lite', kind: 'text', rpd: 0 } });
+  {
+    const big = await fetch(HUB + '/v1/audio/speech', { method: 'POST', headers: { authorization: 'Bearer ' + tAdmin, 'content-type': 'application/json' }, body: JSON.stringify({ input: 'LONG_VOICE chapter', voice: 'Charon' }) });
+    const buf = Buffer.from(await big.arrayBuffer());
+    ok(big.status === 200 && buf.length === 6_000_044 && buf.subarray(0, 4).toString() === 'RIFF', 'a 6 MB voice file comes through whole (streamed)', big.status + ' ' + buf.length);
+    const g = await fetch(HUB + '/v1beta/models/gemini-3.8-flash-tts:generateContent', { method: 'POST', headers: { 'x-goog-api-key': tAdmin, 'content-type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: 'LONG_VOICE' }] }], generationConfig: { responseModalities: ['AUDIO'] } }) });
+    const gj = await g.json();
+    ok(g.status === 200 && Buffer.from(gj.candidates[0].content.parts[0].inlineData.data, 'base64').length === 6_000_000, 'Gemini-style voice answer of 8 MB JSON arrives whole');
+  }
   console.log('probe & key management');
   const kA = (await call('/api/state', { cookie: ck })).j.admin.profiles.find((p) => p.tail === 'AAAA').id;
   r = await call('/api/admin/keys.probe', { method: 'POST', cookie: ck, body: { id: kA } });
