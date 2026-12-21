@@ -88,6 +88,9 @@ class H(BaseHTTPRequestHandler):
             return self._send(404, {"error": {"code": 404, "status": "NOT_FOUND", "message": "model not found"}})
         if "bad" in json.dumps(body) and "bad_request" in json.dumps(body):
             return self._send(400, {"error": {"code": 400, "status": "INVALID_ARGUMENT", "message": "bad request body"}})
+        if mode == "hang":
+            import time; time.sleep(20)
+            return self._send(503, {"error": {"code": 503, "status": "UNAVAILABLE", "message": "late"}})
         if mode == "overloaded":
             return self._send(503, {"error": {"code": 503, "status": "UNAVAILABLE", "message": "This model is currently experiencing high demand. Please try again later."}})
         if mode in ("day_quota", "minute_quota"):

@@ -4,7 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 const HUB = 'http://127.0.0.1:3101', MOCK = 'http://127.0.0.1:8791';
 const env = { ...process.env, PGLITE_DIR: 'memory', KEY_ENC_SECRET: 'test-enc-secret-0123456789', SESSION_SECRET: 'test-session-secret-0123456789',
-  ADMIN_USERNAME: 'boss', ALLOW_LEASE: '1', CRON_SECRET: 'test-cron-secret-0123456789', ADMIN_PASSWORD: 'boss-password-1', GEMINI_UPSTREAM: MOCK + '/v1beta/models', PORT: '3101' };
+  ADMIN_USERNAME: 'boss', ALLOW_LEASE: '1', HEDGE_MS: '1500', CRON_SECRET: 'test-cron-secret-0123456789', ADMIN_PASSWORD: 'boss-password-1', GEMINI_UPSTREAM: MOCK + '/v1beta/models', PORT: '3101' };
 const procs = [];
 const run = (cmd, args, o = {}) => { const p = spawn(cmd, args, { env, stdio: 'ignore', ...o }); procs.push(p); return p; };
 let pass = 0, failn = 0;
@@ -251,9 +251,24 @@ try {
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
   for (const c of letters) await mock(mk(c), 'gemini-flash-latest', 'overloaded');
   r = await gen(tAdmin, ['gemini-flash-latest', M]);
-  ok(r.s === 200 && r.j._hub.model === M, 'busy model is skipped, the next model answers', JSON.stringify(r.j).slice(0, 200));
+  ok(r.s === 200 && r.j._hub.model === M, 'busy model is skipped, the next asked model answers', JSON.stringify(r.j).slice(0, 200));
   r = await gen(tAdmin, ['gemini-flash-latest']);
   ok(r.s === 200 && r.j._hub.model !== 'gemini-flash-latest', 'only the busy model asked: another model answers, no "high demand" error', JSON.stringify(r.j).slice(0, 200));
+  for (const c of letters) await mock(mk(c), 'gemini-flash-latest', 'hang');
+  let t1 = Date.now();
+  r = await gen(tAdmin, ['gemini-flash-latest', M]);
+  const took = Date.now() - t1;
+  ok(r.s === 200 && r.j._hub.model === M && took < 6000, `a stuck model is overtaken by the next one (answer in ${took} ms, not 45 s)`, JSON.stringify(r.j).slice(0, 160));
+  t1 = Date.now();
+  r = await gen(tAdmin, ['gemini-flash-latest', M]);
+  ok(r.s === 200 && r.j._hub.model === M && Date.now() - t1 < 1500, 'next request goes straight to the healthy model', String(Date.now() - t1));
+  await call('/api/admin/models.save', { method: 'POST', cookie: ck, body: { name: 'gemini-slow-test', kind: 'text' } });
+  for (const c of letters) await mock(mk(c), 'gemini-slow-test', 'hang');
+  t1 = Date.now();
+  r = await gen(tAdmin, ['gemini-slow-test', M]);
+  const hedged = Date.now() - t1;
+  ok(r.s === 200 && r.j._hub.model === M && hedged >= 1400 && hedged < 5000, `hedging: a model with no history that hangs is overtaken after ~1.5 s (took ${hedged} ms)`, JSON.stringify(r.j).slice(0, 160));
+  await call('/api/admin/models.delete', { method: 'POST', cookie: ck, body: { name: 'gemini-slow-test' } });
   for (const c of letters) await mock(mk(c), 'gemini-flash-latest', 'ok');
   r = await gen(tAdmin, ['gemini-flash-latest']);
   ok(r.s === 200, 'once Google recovers the same keys work at once (no cooldown, no penalty)', JSON.stringify(r.j).slice(0, 200));
