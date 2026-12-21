@@ -57,6 +57,10 @@ try {
   ok((await add('a.nika@gmail.com', mk('A'), 'A')).s === 200, 'add key A');
   ok((await add('rafi@gmail.com', mk('B'), 'B')).s === 200, 'add key B');
   ok((await add('mim@gmail.com', mk('C'), 'C')).s === 200, 'add key C');
+  r = await add('', mk('Q'));
+  ok(r.s === 200, 'Gmail is optional');
+  await call('/api/admin/keys.delete', { method: 'POST', cookie: ck, body: { id: r.j.id } });
+  ok((await add('not-an-email', mk('R'))).s === 400, 'a filled Gmail must look like an email');
   r = await add('anika+x@googlemail.com', mk('D'));
   ok(r.s === 200, 'same Gmail, different Google project: allowed (separate quota)');
   await call('/api/admin/keys.delete', { method: 'POST', cookie: ck, body: { id: r.j.id } });

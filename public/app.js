@@ -15,7 +15,7 @@ av_h:['এখন কোন model চলছে','Models available to you now'],av
 e_title:['এখনো কোনো key নেই','No keys yet'],e_text:['প্রথম key যোগ করলেই ব্যবহার শুরু হবে।','Add the first key to get started.'],
 add:['＋ key যোগ করুন','＋ Add key'],keys_h:['Gmail ও Key','Gmail accounts & keys'],keys_help:['প্রতিটি key আলাদা Google project-এর হতে হবে (এক Gmail-এ একাধিক project চলবে)। একই project-এর দুইটা key hub নিজেই আটকায়। আসল key কখনো দেখানো হয় না।','Every key must come from its own Google project (one Gmail may have several). The hub refuses two keys from one project. Real keys are never shown.'],
 edit:['এডিট','Edit'],rekey:['key বদলান','Replace key'],turnoff:['বন্ধ করুন','Turn off'],turnon:['চালু করুন','Turn on'],del:['মুছুন','Delete'],owner:['দিয়েছেন','from'],shared:['সবার জন্য','shared'],private:['শুধু নিজের','private'],
-m_add:['নতুন key যোগ করুন','Add a Gemini key'],m_gmail:['Gmail','Gmail'],m_gmail_h:['যে Gmail থেকে key বানিয়েছেন','The Gmail this key was created with'],m_label:['নাম (ঐচ্ছিক)','Name (optional)'],
+m_add:['নতুন key যোগ করুন','Add a Gemini key'],m_gmail:['Gmail (ঐচ্ছিক)','Gmail (optional)'],m_gmail_h:['শুধু মনে রাখার জন্য — কোন account-এর key','Just a note for you — which account the key belongs to'],m_label:['নাম (ঐচ্ছিক)','Name (optional)'],
 m_key:['Gemini API key','Gemini API key'],m_key_h:['aistudio.google.com/apikey থেকে নিন — প্রতিটি key-র জন্য আলাদা Google project লাগবে।','Get it at aistudio.google.com/apikey — use a separate Google project for every key.'],
 m_share:['অন্যরাও এই key ব্যবহার করতে পারবে (pool-এ শেয়ার)','Let others use this key too (share with the pool)'],m_share_h:['না দিলে key-টা শুধু আপনার — আর আপনার নিজের key-তে কোনো দৈনিক limit নেই।','If unticked the key is yours alone — and your own keys have no daily limit.'],
 show:['দেখান','Show'],hide:['লুকান','Hide'],cancel:['বাতিল','Cancel'],save:['সেভ','Save'],verify:['যাচাই করে যোগ করুন','Verify & add'],verifying:['Google-এ যাচাই হচ্ছে…','Checking with Google…'],
@@ -35,7 +35,7 @@ d_wallet:['আজ কত ব্যবহার করলেন আর কত ব
 d_give:['নিজের Gemini key দিন — আগে আপনার কাজেই লাগবে, limit ছাড়া','Add your own Gemini keys — used for you first, without a limit'],
 sec1:['🔒 এনক্রিপ্টেড key','🔒 Encrypted keys'],sec2:['🛡️ Hash করা পাসওয়ার্ড','🛡️ Hashed passwords'],sec3:['🚫 সাইন-আপ নেই','🚫 Invite only'],
 t_logs:['লগ','Logs'],lg_h:['সাম্প্রতিক request','Recent requests'],lg_err:['শুধু error','Errors only'],lg_all:['সব','All'],lg_none:['এখনো কোনো request নেই','No requests yet'],
-bulk:['একসাথে অনেক key','Add many keys'],bulk_h:['প্রতি লাইনে: Gmail তারপর key (মাঝে স্পেস বা কমা)। চাইলে শেষে একটা নাম।','One per line: Gmail then key (space or comma between). Optionally a name at the end.'],bulk_go:['যোগ করুন','Add all'],bulk_done:['শেষ','Done'],
+bulk:['একসাথে অনেক key','Add many keys'],bulk_h:['প্রতি লাইনে একটা key। চাইলে সাথে Gmail আর একটা নাম (মাঝে স্পেস)।','One key per line. Optionally a Gmail and a name on the same line (space between).'],bulk_go:['যোগ করুন','Add all'],bulk_done:['শেষ','Done'],
 disc:['Google থেকে model আনুন','Fetch models from Google'],disc_h:['আপনার একটা key দিয়ে Google-এর model তালিকা আনা হয়েছে। যেগুলো চান টিক দিন।','Fetched from Google with one of your keys. Tick the ones you want.'],disc_add:['যোগ করুন','Add selected'],md_embed:['Embedding','Embedding'],
 u_rpm:['প্রতি মিনিটে সর্বোচ্চ (০ = সীমা নেই)','Max per minute (0 = no limit)'],csv:['CSV ডাউনলোড','Download CSV'],u_pool:['আজ pool','Pool today'],u_own:['আজ নিজের key','Own keys today'],u_tok:['আজ token','Tokens today'],u_treq:['মোট request','Total req'],u_ttok:['মোট token','Total tokens'],u_keys:['কয়টা key ছুঁয়েছে','Keys used'],u_given:['key দিয়েছে','Keys given'],u_last:['শেষ ব্যবহার','Last used'],
 u_detail:['বিস্তারিত','Details'],u_limit:['limit','Limit'],u_pwreset:['নতুন পাসওয়ার্ড','New password'],u_bykey:['কোন key কতবার','Per key'],u_bymodel:['কোন model কতবার','Per model'],u_byday:['গত ১৪ দিন','Last 14 days'],requests:['request','requests'],tokens:['token','tokens'],
@@ -198,11 +198,11 @@ const done=async(r,msg)=>{if(r.ok){closeModal();toast(msg||t('saved'),'good');aw
 if(act==='logout'){await api('/api/logout',{});ME=null;S=null;CHAT=[];sessionStorage.removeItem('hubChat');loginView();return}
 if(act==='cancel'){closeModal();return}
 if(act==='lgall'||act==='lgerr'){LOGERR=act==='lgerr';LOGS=null;draw(true);return}
-if(act==='bulk'){modal(t('bulk'),`<div class="hint">${t('bulk_h')}</div><textarea id="bk" class="mono" rows="8" style="margin-top:8px;height:auto" placeholder="name1@gmail.com AIza...\nname2@gmail.com AQ.... voice-2" spellcheck="false" autocomplete="off"></textarea><div id="bkout" class="small" style="margin-top:8px"></div>`,B('',['dobulk',t('bulk_go')]),true);return}
+if(act==='bulk'){modal(t('bulk'),`<div class="hint">${t('bulk_h')}</div><textarea id="bk" class="mono" rows="8" style="margin-top:8px;height:auto" placeholder="AIza...\nAIza... voice-2\nname@gmail.com AQ.... scripts" spellcheck="false" autocomplete="off"></textarea><div id="bkout" class="small" style="margin-top:8px"></div>`,B('',['dobulk',t('bulk_go')]),true);return}
 if(act==='dobulk'){const lines=$('#bk').value.split(/\n/).map(x=>x.trim()).filter(Boolean);const out=$('#bkout');a.disabled=true;BUSY=true;let okc=0;out.innerHTML='';
 for(let i=0;i<lines.length;i++){const p=lines[i].split(/[\s,;]+/).filter(Boolean);const gm=p.find(x=>x.includes('@')),ky=p.find(x=>!x.includes('@')&&x.length>=20),lb=p.filter(x=>x!==gm&&x!==ky).join(' ');
-a.textContent=`${i+1}/${lines.length}…`;const r=gm&&ky?await api('/api/admin/keys.add',{gmail:gm,key:ky,label:lb}):{ok:false,d:{error:'Gmail + key?'}};if(r.ok)okc++;
-out.innerHTML+=`<div>${r.ok?'✅':'❌'} ${esc(gm||'?')} ${ky?'…'+esc(ky.slice(-4)):''} ${r.ok?'':'— '+esc(r.d.error)}</div>`}
+a.textContent=`${i+1}/${lines.length}…`;const r=ky?await api('/api/admin/keys.add',{gmail:gm||'',key:ky,label:lb}):{ok:false,d:{error:'key?'}};if(r.ok)okc++;
+out.innerHTML+=`<div>${r.ok?'✅':'❌'} ${esc(gm||lb||'')} ${ky?'…'+esc(ky.slice(-4)):''} ${r.ok?'':'— '+esc(r.d.error)}</div>`}
 $('#bk').value='';a.disabled=false;BUSY=false;a.textContent=t('bulk_go');toast(`${t('bulk_done')}: ${okc}/${lines.length}`,'good');refresh();return}
 if(act==='disc'){const r=await api('/api/admin/models.discover',{});if(!r.ok){toast(r.d.error,'bad');return}const have=new Set(S.admin.models.map(m=>m.name));
 const L=r.d.models.filter(m=>!have.has(m.name)&&(m.methods.includes('generateContent')||m.methods.includes('embedContent')));
