@@ -315,6 +315,12 @@ try {
   ok(r.status === 200, 'model lookup for any name succeeds (apps check before use)');
   r = await fetch(HUB + '/v1beta/models/x:generateContent?key=hub_notarealkey_000000000000', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
   ok(r.status === 401, 'a wrong ?key= is refused');
+  await call('/api/admin/models.save', { method: 'POST', cookie: ck, body: { name: 'gemini-3.5-flash-lite', kind: 'text', rpd: 20 } });
+  await call('/api/admin/models.save', { method: 'POST', cookie: ck, body: { name: 'gemini-3.1-flash-lite', kind: 'text', rpd: 500 } });
+  r = await call('/v1/chat/completions', { method: 'POST', token: tAdmin, body: { model: 'auto', messages: [{ role: 'user', content: 'hi' }] } });
+  ok(r.s === 200 && r.j.model !== 'gemini-3.5-flash-lite', 'auto prefers models with a roomy daily limit over a 20/day one', r.j.model);
+  await call('/api/admin/models.save', { method: 'POST', cookie: ck, body: { name: 'gemini-3.5-flash-lite', kind: 'text', rpd: 0 } });
+  await call('/api/admin/models.save', { method: 'POST', cookie: ck, body: { name: 'gemini-3.1-flash-lite', kind: 'text', rpd: 0 } });
   console.log('probe & key management');
   const kA = (await call('/api/state', { cookie: ck })).j.admin.profiles.find((p) => p.tail === 'AAAA').id;
   r = await call('/api/admin/keys.probe', { method: 'POST', cookie: ck, body: { id: kA } });
