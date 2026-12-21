@@ -93,7 +93,7 @@ class H(BaseHTTPRequestHandler):
         if mode in ("day_quota", "minute_quota"):
             quota = "GenerateRequestsPerDayPerProjectPerModel-FreeTier" if mode == "day_quota" else "GenerateRequestsPerMinutePerProjectPerModel-FreeTier"
             return self._send(429, {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": "quota",
-                                              "details": [{"violations": [{"quotaId": quota}]},
+                                              "details": [{"violations": [{"quotaId": quota, "quotaValue": "250" if mode == "day_quota" else "15"}]},
                                                           {"retryDelay": f"{int(retry) or 50000}s"}]}})
         method = self.path.rsplit(":", 1)[-1] if ":" in self.path else ""
         if method == "embedContent":

@@ -34,6 +34,8 @@ d_log:['key যোগ, limit শেষ, ইউজার তৈরি — গু�
 d_wallet:['আজ কত ব্যবহার করলেন আর কত বাকি','How much you used today and what is left'],
 d_give:['নিজের Gemini key দিন — আগে আপনার কাজেই লাগবে, limit ছাড়া','Add your own Gemini keys — used for you first, without a limit'],
 sec1:['🔒 এনক্রিপ্টেড key','🔒 Encrypted keys'],sec2:['🛡️ Hash করা পাসওয়ার্ড','🛡️ Hashed passwords'],sec3:['🚫 সাইন-আপ নেই','🚫 Invite only'],
+u_today:['আজ','today'],u_left:['বাকি','left'],u_lim:['limit','limit'],u_limunk:['limit অজানা','limit unknown'],u_perday:['/দিন','/day'],u_reset:['গণনা আবার ০ হবে','Counts reset at'],
+u_help:['প্রতিটি ঘরে: আজ কয়টা request হলো / Google-এর দিনের limit। Limit না জানলে hub প্রথম 429 থেকে নিজেই শিখে নেয় (Models-এ নিজেও বসাতে পারেন)।','Each cell: requests today / Google\'s daily limit. If the limit is unknown the hub learns it from Google\'s first 429 (you can also set it in Models).'],
 t_logs:['লগ','Logs'],lg_h:['সাম্প্রতিক request','Recent requests'],lg_err:['শুধু error','Errors only'],lg_all:['সব','All'],lg_none:['এখনো কোনো request নেই','No requests yet'],
 bulk:['একসাথে অনেক key','Add many keys'],bulk_h:['প্রতি লাইনে একটা key। চাইলে সাথে Gmail আর একটা নাম (মাঝে স্পেস)।','One key per line. Optionally a Gmail and a name on the same line (space between).'],bulk_go:['যোগ করুন','Add all'],bulk_done:['শেষ','Done'],
 disc:['Google থেকে model আনুন','Fetch models from Google'],disc_h:['আপনার একটা key দিয়ে Google-এর model তালিকা আনা হয়েছে। যেগুলো চান টিক দিন।','Fetched from Google with one of your keys. Tick the ones you want.'],disc_add:['যোগ করুন','Add selected'],md_embed:['Embedding','Embedding'],
@@ -92,7 +94,10 @@ function draw(force){if(!S||!ME||!$('#main'))return;const d=document.querySelect
 if(TAB==='chat'&&!force)return; // never wipe the chat while someone is typing
 const f={reqlog:reqLogTab,over:isAdmin()?overAdmin:walletTab,keys:keysTab,users:usersTab,chat:chatTab,connect:connectTab,models:modelsTab,log:logTab,give:giveTab}[TAB];$('#main').innerHTML=force?`<div class="page">${f()}</div>`:f();if(TAB==='chat')chatAfter()}
 /* ---------- admin overview ---------- */
-function cell(r){const n=Date.now()/1000;
+function useBar(r){if(r.used===undefined)return '';const lim=r.rpd||0,pct=lim?Math.min(100,r.used/lim*100):0;
+return `<div class="use"><span><b>${num(r.used)}</b>${lim?' / '+num(lim):''} ${t('u_today')}${lim?` · ${num(Math.max(0,lim-r.used))} ${t('u_left')}`:''}</span>${lim?`<div class="bar ${pct>=85?'hot':''}"><i style="width:${pct}%"></i></div>`:''}</div>`}
+function cell(r){return cellState(r)+useBar(r)}
+function cellState(r){const n=Date.now()/1000;
 if(r.state==='available')return `<span class="chip ok">${t('ready')}<small>${r.position===1?'#1 '+t('next'):'#'+r.position}</small></span>`;
 if(r.state==='in_use')return `<span class="chip use">${t('inuse')} · ${esc(r.lease.agent)}<small>${t('expires')} <span class="cd" data-u="${r.lease.expires_at}">${dur(r.lease.expires_at-n)}</span></small></span>`;
 if(r.state==='cooling')return `<span class="chip wait">${t('usedup')}<small>${t('back')} <span class="cd" data-u="${r.until}">${dur(r.until-n)}</span> · ${clock(r.until)}</small></span>`;
@@ -104,11 +109,11 @@ let ready=0,inuse=0;for(const id of ids){const cs=mods.map(m=>(A.status[m.name]|
 const today=S.usage.reduce((a,u)=>a+u.today_requests+u.today_own,0);
 const st=`<div class="grid stats"><div class="card stat ac"><div class="ic">🔑</div><div><div class="n">${ids.length}</div><div class="l">${t('s_keys')}</div></div></div><div class="card stat ok"><div class="ic">✅</div><div><div class="n">${ready}</div><div class="l">${t('s_ready')}</div></div></div><div class="card stat use"><div class="ic">⚡</div><div><div class="n">${inuse}</div><div class="l">${t('s_use')}</div></div></div><div class="card stat wait"><div class="ic">📈</div><div><div class="n">${num(today)}</div><div class="l">${t('s_req')} · ${A.users.length} ${t('s_users')}</div></div></div></div>`;
 if(!ids.length)return st+`<div class="card empty"><div class="big">🔑</div><h3>${t('e_title')}</h3><p>${t('e_text')}</p><button class="btn" data-a="add">${t('add')}</button></div>`;
-const head=`<tr><th>Key</th>${mods.map(m=>`<th>${esc(m.name)}<div class="small mu" style="font-weight:400">${m.kind==='tts'?'🔊 voice':'✍️ text'}</div></th>`).join('')}</tr>`;
-const rows=A.profiles.map(k=>`<tr><td class="key"><b>${esc(k.label||'—')} ${k.owner?`<span class="pill ${k.shared?'ac':'off'}">${esc(k.owner)} · ${k.shared?t('shared'):t('private')}</span>`:''}</b><span class="who">${esc(k.gmail)} · …${esc(k.tail)}</span></td>${mods.map(m=>{const r=(A.status[m.name]||[]).find(x=>x.key_id===k.id);return `<td>${r?cell(r):''}</td>`}).join('')}</tr>`).join('');
+const head=`<tr><th>Key</th>${mods.map(m=>`<th>${esc(m.name)}<div class="small mu" style="font-weight:400">${m.kind==='tts'?'🔊 voice':m.kind==='embed'?'🧩 embed':'✍️ text'} · ${m.rpd?t('u_lim')+' '+num(m.rpd)+t('u_perday'):t('u_limunk')}</div></th>`).join('')}</tr>`;
+const rows=A.profiles.map(k=>`<tr><td class="key"><b>${esc(k.label||'—')} ${k.owner?`<span class="pill ${k.shared?'ac':'off'}">${esc(k.owner)} · ${k.shared?t('shared'):t('private')}</span>`:''}</b><span class="who">${k.gmail?esc(k.gmail)+' · ':''}…${esc(k.tail)} · ${t('u_today')} <b>${num(k.today||0)}</b></span></td>${mods.map(m=>{const r=(A.status[m.name]||[]).find(x=>x.key_id===k.id);return `<td>${r?cell(r):''}</td>`}).join('')}</tr>`).join('');
 const nx=`<tr class="next"><td><b>${t('nextup')}</b></td>${mods.map(m=>{const r=(A.status[m.name]||[]).find(x=>x.state==='available'&&x.position===1);return `<td>${r?esc((r.label||'—')+' …'+r.tail):'<span class="mu">—</span>'}</td>`}).join('')}</tr>`;
 return st+`<div class="card"><div class="h"><b>${t('grid')}</b><span class="sp"></span><button class="btn" id="probe">${t('check')}</button></div><div class="scroll"><table>${head}${rows}${nx}</table></div>
-<div class="legend"><span><span class="pill ok">Ready</span> ${t('lg_ready')}</span><span><span class="pill use">${t('inuse')}</span> ${t('lg_use')}</span><span><span class="pill wait">${t('usedup')}</span> ${t('lg_wait')}</span></div><div class="hint">${t('checkhelp')}</div></div>`}
+<div class="legend"><span><span class="pill ok">Ready</span> ${t('lg_ready')}</span><span><span class="pill use">${t('inuse')}</span> ${t('lg_use')}</span><span><span class="pill wait">${t('usedup')}</span> ${t('lg_wait')}</span></div><div class="hint">${t('u_help')} ${t('u_reset')}: <b>${clock(new Date(A.count_reset_at).getTime()/1000)}</b></div><div class="hint">${t('checkhelp')}</div></div>`}
 /* ---------- wallet (user) ---------- */
 function walletCard(){const W=S.wallet,unl=W.pool_limit===null,pct=unl||!W.pool_limit?0:Math.min(100,W.pool_used/W.pool_limit*100);
 return `<div class="card wallet"><div class="mu small">${t('w_left')}</div><div class="big">${unl?t('w_unl'):num(W.pool_left)}</div>${unl?'':`<div class="mu small" style="margin:6px 0 8px">${num(W.pool_used)} / ${num(W.pool_limit)} ${t('requests')}</div><div class="bar"><i style="width:${pct}%"></i></div>`}

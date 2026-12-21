@@ -233,6 +233,13 @@ try {
   r = await call('/api/cron/daily', { headers: { authorization: 'Bearer test-cron-secret-0123456789' } });
   ok(r.s === 200 && 'revived' in r.j, 'daily job runs with the cron secret');
 
+  console.log('today counts + learned limits');
+  {
+    const st2 = (await call('/api/state', { cookie: ck })).j;
+    const anyRow = Object.values(st2.admin.status).flat()[0];
+    ok(anyRow && typeof anyRow.used === 'number' && 'rpd' in anyRow && st2.admin.count_reset_at && typeof st2.admin.profiles[0].today === 'number', 'overview has per key+model today count, limit and reset time');
+    ok(st2.admin.models.some((m) => m.rpd === 250), 'daily limit learned from Google\'s 429 (quotaValue)', JSON.stringify(st2.admin.models.map((m) => [m.name, m.rpd])));
+  }
   console.log('503 tells agents what to do');
   const held = [];
   for (let i = 0; i < 6; i++) { const l = await call('/v1/lease', { method: 'POST', token: tAdmin, body: { models: [M], ttl: 60 } }); if (l.s === 200) held.push(l.j.lease_id); }
