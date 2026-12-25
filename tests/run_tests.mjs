@@ -407,6 +407,10 @@ try {
     ok(r.s === 200 && r.j.choices[0].message.content === 'mock:DeepSeek-V4.1-Flash-1017:hello sys=S' && r.j.model === 'deepseek-v4.1-flash@ovh', 'OpenAI call served by the keyless provider, reasoning text stripped', JSON.stringify(r.j).slice(0, 200));
     const lr = await last();
     ok(lr.auth === '', 'keyless provider gets no Authorization header');
+    r = await call('/v1/models/' + M + ':generateContent', { method: 'POST', headers: { 'x-goog-api-key': tAdmin }, body: { contents: [{ parts: [{ text: 'hi' }] }] } });
+    ok(r.s === 200 && r.j.candidates && /hello from/.test(r.j.candidates[0].content.parts[0].text), 'Gemini format also works on /v1/models/... (newer Google SDKs)', JSON.stringify(r.j).slice(0, 160));
+    r = await call('/v1/models', { token: tAdmin });
+    ok(r.s === 200 && r.j.object === 'list', 'OpenAI model list on /v1/models is unchanged');
     // Gemini-style caller falls back to another provider when every Gemini key is used up
     await mock('*', M, 'day_quota'); await mock('*', 'gemini-3.5-flash-lite', 'day_quota'); await mock('*', 'gemini-flash-latest', 'day_quota');
     r = await call('/v1beta/models/' + M + ':generateContent', { method: 'POST', headers: { 'x-goog-api-key': tAdmin }, body: { contents: [{ role: 'user', parts: [{ text: 'ping' }] }] } });
