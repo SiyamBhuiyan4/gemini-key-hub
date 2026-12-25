@@ -14,6 +14,8 @@ MODES: dict[tuple[str, str], tuple[str, float]] = {}
 HITS: dict[str, int] = {}
 PROJECT: dict[str, str] = {}   # key -> project id (default: every key is its own project)
 FILES: dict[str, list] = {}     # project -> file names
+UPLOADS: dict[str, dict] = {}   # resumable uploads in progress
+LAST_GEN: dict = {}             # last generateContent body (GET /_lastgen)
 proj = lambda k: PROJECT.get(k, k)
 LOCK = threading.Lock()
 
@@ -39,6 +41,15 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, {"models": [{"name": "models/" + n, "supportedGenerationMethods": gen} for n in
                                                ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-2.5-flash-preview-tts", "gone-model"]]
                                     + [{"name": "models/gemini-embedding-001", "supportedGenerationMethods": ["embedContent"]}]})
+        if self.path == "/_lastgen":
+            with LOCK:
+                return self._send(200, LAST_GEN)
+        if self.path.startswith("/v1beta/files/"):
+            name = self.path.split("/v1beta/", 1)[-1]
+            with LOCK:
+                if name not in FILES.get(proj(key), []):
+                    return self._send(404, {"error": {"code": 404, "message": "not found"}})
+            return self._send(200, {"name": name, "state": "ACTIVE"})
         if self.path.startswith("/v1beta/files"):
             if key.startswith("AIzaBAD"):
                 return self._send(400, {"error": {"code": 400, "message": "API key not valid."}})
@@ -66,6 +77,32 @@ class H(BaseHTTPRequestHandler):
             with LOCK:
                 PROJECT[body["key"]] = body["project"]
             return self._send(200, {"ok": True})
+        if self.path.startswith("/upload/v1beta/files") and self.headers.get("X-Goog-Upload-Command", "") == "start":
+            key = self.headers.get("x-goog-api-key", "")
+            with LOCK:
+                uid = str(len(UPLOADS) + 1)
+                UPLOADS[uid] = {"key": key, "size": int(self.headers.get("X-Goog-Upload-Header-Content-Length", "0")), "got": 0,
+                                "mime": self.headers.get("X-Goog-Upload-Header-Content-Type", "")}
+            self.send_response(200)
+            self.send_header("x-goog-upload-url", f"http://127.0.0.1:{self.server.server_port}/resumable/{uid}")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        if self.path.startswith("/resumable/"):
+            up = UPLOADS.get(self.path.rsplit("/", 1)[-1])
+            cmd = self.headers.get("X-Goog-Upload-Command", "")
+            off = int(self.headers.get("X-Goog-Upload-Offset", "-1"))
+            if not up or off != up["got"] or self.headers.get("x-goog-api-key", "") != up["key"]:
+                return self._send(400, {"error": {"code": 400, "message": "bad upload offset"}})
+            with LOCK:
+                up["got"] += n
+                if "finalize" not in cmd:
+                    return self._send(200, {})
+                if up["got"] != up["size"]:
+                    return self._send(400, {"error": {"code": 400, "message": "size mismatch"}})
+                name = f"files/up{len(FILES.get(proj(up['key']), []))}{up['key'][-4:]}"
+                FILES.setdefault(proj(up["key"]), []).append(name)
+            return self._send(200, {"file": {"name": name, "uri": "https://mock.files/" + name, "mimeType": up["mime"], "state": "PROCESSING"}})
         if self.path.startswith("/upload/v1beta/files"):
             key = self.headers.get("x-goog-api-key", "")
             with LOCK:
@@ -79,8 +116,10 @@ class H(BaseHTTPRequestHandler):
         key = self.headers.get("x-goog-api-key", "")
         model = self.path.rsplit("/", 1)[-1].split(":")[0]
         with LOCK:
+            LAST_GEN.clear(); LAST_GEN.update({"key": key[-4:], "model": model, "body": body})
+        with LOCK:
             HITS[key] = HITS.get(key, 0) + 1
-            mode, retry = MODES.get((key, model), ("ok", 0))
+            mode, retry = MODES.get((key, model), MODES.get(("*", model), ("ok", 0)))
         if key.startswith("AIzaBAD") or mode == "invalid":
             return self._send(400, {"error": {"code": 400, "status": "INVALID_ARGUMENT",
                                               "message": "API key not valid.", "details": [{"reason": "API_KEY_INVALID"}]}})

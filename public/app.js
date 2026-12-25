@@ -1,6 +1,42 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const TX={
+sec_mon:['মনিটর','Monitor'],sec_man:['ম্যানেজ','Manage'],sec_use:['ব্যবহার','Use'],sec_logs:['লগ','Logs'],
+t_prov:['প্রোভাইডার','Providers'],
+t_over_s:['প্রতিটি key ও model এখন কী অবস্থায় আছে','What every key and model is doing right now'],
+t_keys_s:['Gemini API key যোগ, বদল আর বন্ধ করুন','Add, replace and switch off Gemini API keys'],
+t_prov_s:['Gemini শেষ হলে hub এই ফ্রি প্রোভাইডারগুলো ব্যবহার করে','Free providers the hub moves to when Gemini runs out'],
+t_models_s:['কোন model চালু, তাদের মান আর দৈনিক limit','Which models are on, how good they are, and their daily limits'],
+t_users_s:['কে কতটা ব্যবহার করছে, আর তাদের limit','Who uses how much, and their limits'],
+t_chat_s:['যেকোনো model-এর সাথে কথা বলুন — ছবি, ভিডিও আর YouTube সহ','Talk to any model — with pictures, video and YouTube links'],
+t_connect_s:['Hub API key বানান আর অ্যাপে লাগান','Make hub API keys and plug them into apps'],
+t_logs_s:['প্রতিটি request এক লাইনে','Every request, one line each'],
+t_log_s:['Key, ইউজার আর limit-এর ঘটনা','Key, user and limit events'],
+t_wallet_s:['আজ আপনার কতটা বাকি আছে','What you have left today'],
+t_give_s:['নিজের key যোগ করুন — চাইলে অন্যদের সাথে শেয়ার করুন','Add your own keys — share them if you like'],
+pv_h:['ফ্রি AI প্রোভাইডার','Free AI providers'],
+pv_help:['শুধু সেই model রাখা হয়েছে যাদের মান hub-এর Gemini model-এর সমান বা বেশি (Artificial Analysis স্কোর)। প্রোভাইডারের key দিলেই তার model চালু হয়।','Only models scoring at least as high as the Gemini models the hub runs are listed (Artificial Analysis score). Add a provider key and its models switch on.'],
+pv_banner:['আগে Gemini। Gemini-র সব key শেষ হলে hub নিজে থেকেই এই প্রোভাইডারগুলোতে যায়। ভিডিও, অডিও আর PDF সবসময় Gemini-তে যায়; ছবি যায় শুধু ছবি-দেখা model-এ।','Gemini goes first. When every Gemini key is used up, the hub moves on to these providers by itself. Video, audio and PDF always go to Gemini; pictures only go to models that can see them.'],
+pv_ready:['চালু','Ready'],pv_needkey:['Key দরকার','Needs a key'],pv_keyless:['Key লাগে না','No key needed'],pv_off:['বন্ধ','Off'],
+pv_signup:['Key নিন','Get a key'],pv_addkey:['Key যোগ','Add key'],pv_custom:['নিজের প্রোভাইডার','Own provider'],pv_own:['নিজের','Own'],
+pv_models:['model','models'],pv_model1:['model','model'],pv_test:['পরীক্ষা','Test'],pv_manage:['ম্যানেজ','Manage'],pv_first:['প্রথমে','First'],
+pv_gem:['আপনার Gemini key। ভিডিও, অডিও, PDF আর YouTube শুধু এখানে চলে।','Your Gemini keys. Video, audio, PDF and YouTube run only here.'],pv_gemkeys:['Gemini key','Gemini keys'],
+pv_s_ready:['প্রোভাইডার চালু','providers ready'],pv_s_models:['বাড়তি model ব্যবহারযোগ্য','extra models usable'],pv_s_free:['key ছাড়াই চলে','work without a key'],pv_s_need:['key-র অপেক্ষায়','waiting for a key'],
+pv_key_h:['প্রোভাইডারের সাইটে ফ্রি অ্যাকাউন্ট খুলে API key কপি করে এখানে দিন। Hub একটা ছোট পরীক্ষা চালিয়ে দেখবে key কাজ করে কিনা।','Open a free account on the provider site, copy the API key and paste it here. The hub makes one tiny test call to check it works.'],
+pv_custom_h:['যেকোনো OpenAI-compatible সার্ভিস যোগ করুন। শুধু https ঠিকানা। সেভ করার পর কার্ডে key দিন।','Add any OpenAI-compatible service. https addresses only. After saving, add its key on the card.'],
+pv_name:['নাম','Name'],pv_base:['Base URL (OpenAI-compatible)','Base URL (OpenAI-compatible)'],pv_mlist:['Model (প্রতি লাইনে একটা)','Models (one per line)'],
+pv_mlist_h:['লিখুন: model-id | নাম | image  (image = ছবি দেখে)','Write: model-id | label | image  (image = it can see pictures)'],pv_keyless_chk:['Key ছাড়াই চলে','Works without a key'],pv_note:['নোট','Note'],
+pv_del_t:['এই প্রোভাইডার, তার model আর key মুছে যাবে।','This provider, its models and its keys will be removed.'],pv_tested:['পরীক্ষা হলো','Tested'],
+ov_prov:['অন্য প্রোভাইডার','Other providers'],
+md_gem:['Gemini model ও limit','Gemini models & limits'],md_other:['অন্য প্রোভাইডারের model','Models from other providers'],
+md_other_h:['মান = Artificial Analysis Intelligence Index, বেশি = ভালো। বন্ধ করলে hub ওই model আর ব্যবহার করবে না।','Score = Artificial Analysis Intelligence Index; higher is better. Switch one off and the hub stops using it.'],
+md_prov:['প্রোভাইডার','Provider'],md_score:['মান','Score'],md_sees:['ইনপুট','Input'],md_img:['লেখা + ছবি','Text + pictures'],
+ch_pick:['Hub বেছে নেবে','Hub picks'],ch_best:['best — সবচেয়ে ভালো আগে','best — strongest first'],ch_auto_h:['আগে Gemini, তারপর অন্যগুলো','Gemini first, then the others'],
+ch_best_h:['সবচেয়ে বেশি মানের model আগে','Highest-scoring model first'],ch_img:['ছবি দেখে','sees pictures'],ch_vid:['ভিডিও দেখে','watches video'],ch_busy:['ব্যস্ত','busy'],
+ch_attach:['ফাইল যোগ (ছবি, ভিডিও, অডিও, PDF)','Attach a file (picture, video, audio, PDF)'],ch_yt:['YouTube লিংক','YouTube link'],ch_yt_bad:['এটা YouTube লিংক না','That is not a YouTube link'],ch_add:['যোগ করুন','Add'],
+ch_prep:['প্রস্তুত হচ্ছে…','preparing…'],ch_fail:['ব্যর্থ','failed'],ch_kind:['এই ধরনের ফাইল পড়া যায় না','This kind of file cannot be read'],ch_big:['ফাইল ২ GB-র বেশি','The file is over 2 GB'],
+ch_wait:['আপলোড শেষ হওয়া পর্যন্ত অপেক্ষা করুন','Wait for the upload to finish'],
+ch_note:['ফাইল টেনে আনুন বা পেস্ট করুন। ভিডিও আর অডিও Google-এ ২ দিন থাকে, তারপর মুছে যায়।','Drop or paste files here. Videos and audio stay at Google for 2 days, then they are deleted.'],
 tag:['আপনার Gemini key, এক জায়গায়','All your Gemini keys in one place'],
 signin:['সাইন ইন','Sign in'],user:['ইউজারনেম','Username'],pass:['পাসওয়ার্ড','Password'],logout:['বের হন','Sign out'],noacc:['অ্যাকাউন্ট নেই? অ্যাডমিনের কাছ থেকে নিন।','No account? Ask the admin for one.'],
 live:['চলছে','Live'],down:['সার্ভারে যোগাযোগ হচ্ছে না','Cannot reach the server'],
@@ -72,7 +108,9 @@ pw_h:['পাসওয়ার্ড বদলান','Change password'],pw_old
 checked:['যাচাই শেষ','Check finished'],err_net:['সার্ভারের সাথে যোগাযোগ হয়নি','Could not reach the server']
 };
 /* ---------- icons: one consistent line set instead of emoji ---------- */
-const ICO={dash:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+const ICO={layers:'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+video:'<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/>',clip:'<path d="M21 11.5 12.5 20a5 5 0 0 1-7-7L14 4.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7"/>',
+send:'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',dash:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
 key:'<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/>',
 users:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4.2a4 4 0 0 1 0 7.6M22 21a7 7 0 0 0-4-6.3"/>',
 chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
@@ -118,21 +156,24 @@ const isAdmin=()=>ME&&ME.role==='admin';
 /* ---------- login ---------- */
 function loginView(msg){$('#app').innerHTML=`<div class="auth"><div class="login card"><div class="logo">${I('key')}</div><h1>Gemini Key Hub</h1><div class="tag">${t('tag')}</div>
 <label class="f">${t('user')}</label><input id="lu" autocomplete="username"><label class="f">${t('pass')}</label><input id="lp" type="password" autocomplete="current-password">
-<div class="err" id="lerr">${esc(msg||'')}</div><button class="btn" style="width:100%;justify-content:center;margin-top:14px;padding:11px" id="dologin">${t('signin')}</button>
+<div class="err" id="lerr">${esc(msg||'')}</div><button class="btn pri" style="width:100%;justify-content:center;margin-top:16px;padding:11px" id="dologin">${t('signin')}</button>
 <div class="hint" style="text-align:center;margin-top:12px">${t('noacc')}</div><div class="secure"><span>${I('lock')}${t('sec1')}</span><span>${I('shield')}${t('sec2')}</span><span>${I('users')}${t('sec3')}</span></div><div style="text-align:center;margin-top:12px"><button class="btn sec sm" id="lang">বাংলা / EN</button></div></div></div>`;
 $('#lu').focus();const go=async()=>{const b=$('#dologin');b.disabled=true;const r=await api('/api/login',{username:$('#lu').value,password:$('#lp').value});b.disabled=false;if(r.ok)await boot();else $('#lerr').textContent=r.d.error||''};
 $('#dologin').onclick=go;$('#lp').addEventListener('keydown',e=>{if(e.key==='Enter')go()})}
 /* ---------- shell ---------- */
-function tabs(){return isAdmin()?[['over','t_over','dash'],['keys','t_keys','key'],['users','t_users','users'],['chat','t_chat','chat'],['connect','t_connect','plug'],['models','t_models','cpu'],['reqlog','t_logs','list'],['log','t_log','activity']]
-:[['over','t_wallet','wallet'],['chat','t_chat','chat'],['connect','t_connect','plug'],['give','t_give','plusc']]}
-function shell(){const T=tabs();if(!T.some(x=>x[0]===TAB))TAB=T[0][0];const cur=T.find(x=>x[0]===TAB);
+function tabs(){return isAdmin()?[['over','t_over','dash','mon'],['keys','t_keys','key','man'],['prov','t_prov','layers','man'],['models','t_models','cpu','man'],['users','t_users','users','man'],['chat','t_chat','chat','use'],['connect','t_connect','plug','use'],['reqlog','t_logs','list','logs'],['log','t_log','activity','logs']]
+:[['over','t_wallet','wallet','use'],['chat','t_chat','chat','use'],['connect','t_connect','plug','use'],['give','t_give','plusc','use']]}
+function navCount(id){if(!S||!S.admin)return '';const A=S.admin;if(id==='keys')return A.profiles.length;if(id==='prov'){const o=A.providers.filter(p=>p.id!=='gemini');return o.filter(p=>p.enabled&&p.ready).length+'/'+o.length}if(id==='users')return S.usage.length;return ''}
+function shell(){const T=tabs();if(!T.some(x=>x[0]===TAB))TAB=T[0][0];const cur=T.find(x=>x[0]===TAB);let sec='';
+const nav=T.map(x=>{const h=isAdmin()&&x[3]!==sec?`<div class="sect">${t('sec_'+x[3])}</div>`:'';sec=x[3];const c=navCount(x[0]);
+return h+`<button data-tab="${x[0]}" class="${TAB===x[0]?'on':''}" ${TAB===x[0]?'aria-current="page"':''}><span class="i">${I(x[2])}</span>${t(x[1])}${c!==''?`<span class="cnt">${c}</span>`:''}</button>`}).join('');
 $('#app').innerHTML=`<div class="layout"><aside class="side"><div class="brand"><div class="logo">${I('key')}</div><div><b>Gemini Key Hub</b><span class="live"><span class="dot ${DOWN?'off':''}"></span><span id="livetx">${DOWN?t('down'):t('live')}</span></span></div></div>
-<nav class="snav">${T.map(x=>`<button data-tab="${x[0]}" class="${TAB===x[0]?'on':''}"><span class="i">${I(x[2])}</span>${t(x[1])}</button>`).join('')}</nav>
+<nav class="snav">${nav}</nav>
 <div class="sfoot"><span class="who-me"><i>${esc(ME.username[0].toUpperCase())}</i>${esc(ME.username)}${isAdmin()?' · admin':''}</span><div class="row"><button class="btn sec sm" id="lang" title="Language">${I('globe')} বাংলা / EN</button><button class="btn sec sm icon" data-a="pw" title="${t('pw_h')}" aria-label="${t('pw_h')}">${I('lock')}</button><button class="btn sec sm icon" data-a="logout" title="${t('logout')}" aria-label="${t('logout')}">${I('logout')}</button></div></div></aside>
-<div class="content"><div class="ptitle"><div><h2>${t(cur[1])}</h2></div></div><main id="main"></main></div></div>`;draw(true)}
+<div class="content"><div class="ptitle"><div><h2>${t(cur[1])}</h2><div class="sub">${t(cur[1]+'_s')}</div></div></div><main id="main"></main></div></div>`;draw(true)}
 function draw(force){if(!S||!ME||!$('#main'))return;const d=document.querySelector('.dot');if(d){d.classList.toggle('off',DOWN);$('#livetx').textContent=DOWN?t('down'):t('live')}
 if(TAB==='chat'&&!force)return; // never wipe the chat while someone is typing
-const f={reqlog:reqLogTab,over:isAdmin()?overAdmin:walletTab,keys:keysTab,users:usersTab,chat:chatTab,connect:connectTab,models:modelsTab,log:logTab,give:giveTab}[TAB];const fe=document.activeElement,fid=fe&&fe.id&&$('#main').contains(fe)?fe.id:null,sel=fid&&fe.selectionStart!=null?[fe.selectionStart,fe.selectionEnd]:null;
+const f={prov:provTab,reqlog:reqLogTab,over:isAdmin()?overAdmin:walletTab,keys:keysTab,users:usersTab,chat:chatTab,connect:connectTab,models:modelsTab,log:logTab,give:giveTab}[TAB];const fe=document.activeElement,fid=fe&&fe.id&&$('#main').contains(fe)?fe.id:null,sel=fid&&fe.selectionStart!=null?[fe.selectionStart,fe.selectionEnd]:null;
 $('#main').innerHTML=force?`<div class="page">${f()}</div>`:f();if(TAB==='chat')chatAfter();
 if(force)countUp();if(fid){const x=document.getElementById(fid);if(x){x.focus();if(sel)try{x.setSelectionRange(...sel)}catch{}}}} // a refresh never steals the cursor
 /* ---------- admin overview ---------- */
@@ -176,7 +217,7 @@ if(r.state==='cooling')return `<span class="chip wait">${t('usedup')}<small>${t(
 if(r.state==='rejected')return `<span class="chip bad">${t('rejected')}</span>`;
 if(r.state==='model_off')return `<span class="chip off">${t('unavail')}</span>`;
 return `<span class="chip off">${t('off')}</span>`}
-function overAdmin(){const A=S.admin,mods=A.models.filter(m=>m.enabled),ids=A.profiles.map(p=>p.id);
+function overAdmin(){const A=S.admin,mods=A.models.filter(m=>m.enabled&&(m.provider||'gemini')==='gemini'),ids=A.profiles.map(p=>p.id);
 let ready=0,inuse=0;for(const id of ids){const cs=mods.map(m=>(A.status[m.name]||[]).find(r=>r.key_id===id)).filter(Boolean);if(cs.some(c=>c.state==='in_use'))inuse++;else if(cs.some(c=>c.state==='available'))ready++}
 const today=S.usage.reduce((a,u)=>a+u.today_requests+u.today_own,0);
 const st=`<div class="grid stats"><div class="card stat ac"><div class="ic">${I('key')}</div><div><div class="n">${ids.length}</div><div class="l">${t('s_keys')}</div></div></div><div class="card stat ok"><div class="ic">${I('check')}</div><div><div class="n">${ready}</div><div class="l">${t('s_ready')}</div></div></div><div class="card stat inu"><div class="ic">${I('bolt')}</div><div><div class="n">${inuse}</div><div class="l">${t('s_use')}</div></div></div><div class="card stat wait"><div class="ic">${I('trend')}</div><div><div class="n">${num(today)}</div><div class="l">${t('s_req')}</div></div></div></div>`;
@@ -187,7 +228,7 @@ const rows=A.profiles.map(k=>`<tr><td class="key"><b>${esc(k.label||'—')} ${k.
 const nx=`<tr class="next"><td><b>${t('nextup')}</b></td>${mods.map(m=>{const r=(A.status[m.name]||[]).find(x=>x.state==='available'&&x.position===1);return `<td>${r?esc((r.label||'—')+' …'+r.tail):'<span class="mu">—</span>'}</td>`}).join('')}</tr>`;
 const grid=SHOWGRID?`<div class="scroll" style="margin-top:10px"><table>${head}${rows}${nx}</table></div>
 <div class="legend"><span><span class="pill ok">Ready</span> ${t('lg_ready')}</span><span><span class="pill use">${t('inuse')}</span> ${t('lg_use')}</span><span><span class="pill wait">${t('usedup')}</span> ${t('lg_wait')}</span></div>`:'';
-return st+modelSummaryCard(A,mods)+ks+(SHOWGRID?`<div class="card"><div class="h"><b>${t('grid')}</b>${TIP('grid_help')}<span class="sp"></span><button class="btn ghost sm" data-a="grid">${t('g_hide')}</button></div>${grid}</div>`:`<button class="linkbtn" data-a="grid">${t('g_show')}</button>`)}
+return st+modelSummaryCard(A,mods)+provSummaryCard(A)+ks+(SHOWGRID?`<div class="card"><div class="h"><b>${t('grid')}</b>${TIP('grid_help')}<span class="sp"></span><button class="btn ghost sm" data-a="grid">${t('g_hide')}</button></div>${grid}</div>`:`<button class="linkbtn" data-a="grid">${t('g_show')}</button>`)}
 /* ---------- wallet (user) ---------- */
 function walletCard(){const W=S.wallet,unl=W.pool_limit===null,pct=unl||!W.pool_limit?0:Math.min(100,W.pool_used/W.pool_limit*100);
 return `<div class="card wallet"><div class="mu small">${t('w_left')}</div><div class="big">${unl?t('w_unl'):num(W.pool_left)}</div>${unl?'':`<div class="mu small" style="margin:6px 0 8px">${num(W.pool_used)} / ${num(W.pool_limit)} ${t('requests')}</div><div class="bar"><i style="width:${pct}%"></i></div>`}
@@ -259,7 +300,38 @@ if(kind==='gemini')return `# Gemini CLI / Google's SDK, pointed at the hub\nexpo
 if(kind==='curl')return `curl ${B}/v1/generate \\\n  -H "Authorization: Bearer ${tok}" -H "Content-Type: application/json" \\\n  -d '{"models": ["${m}"], "body": {"contents": [{"parts": [{"text": "Hello"}]}]}}'\n\n# voiceover (text to speech) -> WAV file:\ncurl ${B}/v1/audio/speech -H "Authorization: Bearer ${tok}" -H "Content-Type: application/json" \\\n  -d '{"input": "আজকের খবর", "voice": "Kore"}' -o voice.wav\n\n# what works right now + your wallet:\ncurl ${B}/v1/status -H "Authorization: Bearer ${tok}"`;
 return `Use my Gemini Key Hub for any Gemini / LLM calls.\nFirst read the guide: ${B}/v1/help\nMy hub API key is in the environment variable HUB_API_KEY (never print it).\nBefore a task, call ${B}/v1/status to see which models work right now;\nif a call returns 503, switch to one of the "alternatives" it lists.`}
 /* ---------- models (admin) ---------- */
-function modelsTab(){const M=S.admin.models;return `<div class="card"><div class="h"><b>${t('md_h')}</b>${TIP('md_help')}<span class="sp"></span><button class="btn sec" data-a="disc">${t('disc')}</button><button class="btn" data-a="addm">${t('md_add')}</button></div><div class="scroll"><table><tr><th>Model</th><th>${t('md_kind')}</th><th>rpd</th><th>rpm</th><th></th></tr>${M.map(m=>`<tr><td><span class="mono">${esc(m.name)}</span> ${m.enabled?'':`<span class="pill off">${t('off')}</span>`}</td><td class="kind">${KIND(m.kind)}</td><td>${m.rpd||`<span class="mu">${t('unknown')}</span>`}</td><td>${m.rpm||`<span class="mu">${t('unknown')}</span>`}</td><td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-a="editm" data-n="${esc(m.name)}">${t('edit')}</button> <button class="btn ghost sm d" data-a="delm" data-n="${esc(m.name)}">${t('del')}</button></td></tr>`).join('')}</table></div></div>`}
+/* ---------- providers (admin) ---------- */
+const PNAME={gemini:'Google Gemini',vertex:'Google Vertex AI',nvidia:'NVIDIA NIM',aihubmix:'AIHubMix',openrouter:'OpenRouter',vaaya:'Vaaya',runcrate:'Runcrate',groq:'Groq',ovh:'OVHcloud',kilo:'Kilo Gateway'};
+const pName=id=>{const p=S&&S.admin&&S.admin.providers.find(x=>x.id===id);return p?p.name:PNAME[id]||id};
+const HUE=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))%360;return h};
+const SCORE=m=>m.score!=null?`<span class="score ${m.score<20?'lo':''}" title="${esc(t('md_score'))}">${m.score}</span>`:'';
+const safeUrl=u=>/^https:\/\/[^\s"'<>]+$/.test(u||'')?u:'';
+function provSummaryCard(A){const P=A.providers.filter(p=>p.id!=='gemini');if(!P.length)return '';const on=P.filter(p=>p.enabled&&p.ready);
+return `<div class="card"><div class="h"><b>${t('ov_prov')}</b>${TIP('pv_help')}<span class="sp"></span><span class="tally">${SD('ok',on.length+' / '+P.length+' '+t('pv_s_ready'))}</span><button class="btn sec sm" data-tab="prov">${t('pv_manage')}</button></div><div class="ktiles">${P.map(p=>`<div class="ktile ${p.enabled&&p.ready?'':'l1'}"><div class="kt1"><span class="dotst ${!p.enabled?'':p.ready?'ok':'wait'}"></span><b>${esc(p.name)}</b><span class="mono mu">${p.models.length}</span></div><div class="kt2">${!p.enabled?t('pv_off'):!p.ready?t('pv_needkey'):p.keyless?t('pv_keyless'):p.keys.length+' key · '+num(p.keys.reduce((a,k)=>a+k.today,0))+' '+t('u_today')}</div></div>`).join('')}</div></div>`}
+function provTab(){const A=S.admin,P=A.providers,byN=Object.fromEntries(A.models.map(m=>[m.name,m]));
+const gem=P.find(p=>p.id==='gemini'),others=P.filter(p=>p.id!=='gemini');
+const best=p=>Math.max(0,...p.models.map(n=>(byN[n]||{}).score||0));
+others.sort((a,b)=>(b.enabled&&b.ready)-(a.enabled&&a.ready)||best(b)-best(a));
+const usable=S.availability.models.filter(m=>m.kind==='text'&&(m.provider||'gemini')!=='gemini').length;
+const st=(c,i,n,l)=>`<div class="card stat ${c}"><div class="ic">${I(i)}</div><div><div class="n">${n}</div><div class="l">${l}</div></div></div>`;
+const stats=`<div class="grid stats">${st('ok','check',others.filter(p=>p.enabled&&p.ready).length+' / '+others.length,t('pv_s_ready'))}${st('ac','cpu',usable,t('pv_s_models'))}${st('inu','bolt',others.filter(p=>p.keyless).length,t('pv_s_free'))}${st('wait','key',others.filter(p=>!p.keyless&&!p.ready).length,t('pv_s_need'))}</div>`;
+const chips=ms=>`<div class="pm">${ms.map(m=>`<span class="pmc ${m.enabled&&!m.dead?'':'dead'}" title="${esc(m.upstream||m.name)}">${esc(m.label||m.name)}${SCORE(m)}${(m.caps||'').includes('image')?I('image'):''}</span>`).join('')}</div>`;
+const card=p=>{const ms=p.models.map(n=>byN[n]).filter(Boolean).sort((a,b)=>(b.score||0)-(a.score||0)),su=safeUrl(p.signup);
+const pill=!p.enabled?`<span class="pill off">${t('pv_off')}</span>`:p.ready?`<span class="pill ok">${t('pv_ready')}</span>`:`<span class="pill wait">${t('pv_needkey')}</span>`;
+const keys=p.keyless?`<div class="pk">${I('check')}<span>${t('pv_keyless')}</span></div>`:p.keys.map(k=>`<div class="pk"><span class="sdot ${k.status==='rejected'?'bad':k.enabled?'ok':''}"></span><b>${esc(k.label||'Key')}</b><span class="mono mu">…${esc(k.tail)}</span>${k.status==='rejected'?`<span class="pill bad">${t('rejected')}</span>`:`<span class="mu">${num(k.today)} ${t('u_today')}</span>`}<span class="sp"></span><button class="btn ghost sm" data-a="pvprobe" data-id="${k.id}">${t('pv_test')}</button><button class="btn ghost sm" data-a="tog" data-id="${k.id}" data-v="${k.enabled?0:1}">${k.enabled?t('turnoff'):t('turnon')}</button><button class="btn ghost sm d" data-a="del" data-id="${k.id}">${t('del')}</button></div>`).join('');
+return `<div class="prov ${p.enabled?'':'off'}"><div class="ph"><div class="pav" style="background:hsl(${HUE(p.id)} 58% 46%)">${esc(p.name[0].toUpperCase())}</div><div style="min-width:0;flex:1"><b>${esc(p.name)}</b> ${pill}<span class="who">${p.style==='vertex'?'Vertex AI':p.custom?t('pv_own')+' · OpenAI-compatible':'OpenAI-compatible'} · ${ms.length} ${ms.length===1?t('pv_model1'):t('pv_models')}</span></div><button class="switch ${p.enabled?'on':''}" data-a="pvtog" data-p="${esc(p.id)}" data-v="${p.enabled?0:1}" role="switch" aria-checked="${p.enabled}" aria-label="${esc(p.name)}"></button></div>
+${p.note?`<p class="note">${esc(p.note)}</p>`:''}${chips(ms)}${keys}
+<div class="pf">${su?`<a class="btn sec sm" href="${esc(su)}" target="_blank" rel="noopener noreferrer">${I('ext')}${t('pv_signup')}</a>`:''}${p.keyless?'':`<button class="btn sm" data-a="pvadd" data-p="${esc(p.id)}">${I('plus')}${t('pv_addkey')}</button>`}${p.custom?`<span class="sp"></span><button class="btn ghost sm" data-a="pvown" data-p="${esc(p.id)}">${t('edit')}</button><button class="btn ghost sm d" data-a="pvdel" data-p="${esc(p.id)}">${t('del')}</button>`:''}</div></div>`};
+const gms=gem?gem.models.map(n=>byN[n]).filter(m=>m&&m.kind==='text').sort((a,b)=>(b.score||0)-(a.score||0)):[];
+const gcard=gem?`<div class="prov"><div class="ph"><div class="pav" style="background:linear-gradient(135deg,var(--ac),var(--ac2))">G</div><div style="min-width:0;flex:1"><b>${esc(gem.name)}</b> <span class="pill ac">${t('pv_first')}</span><span class="who">${A.profiles.length} ${t('pv_gemkeys')} · ${gms.length} ${t('pv_models')}</span></div></div><p class="note">${t('pv_gem')}</p>${chips(gms)}<div class="pf"><button class="btn sm" data-tab="keys">${I('key')}${t('pv_gemkeys')}</button></div></div>`:'';
+return stats+`<div class="banner info" style="margin-bottom:16px">${I('info')}<div>${t('pv_banner')}</div></div>
+<div class="card" style="padding:14px 18px;margin-bottom:16px"><div class="h" style="margin:0"><b>${t('pv_h')}</b>${TIP('pv_help')}<span class="sp"></span><button class="btn sec" data-a="pvown">${I('plus')}${t('pv_custom')}</button></div></div>
+<div class="pgrid">${gcard}${others.map(card).join('')}</div>`}
+function modelsTab(){const M=S.admin.models,G=M.filter(m=>(m.provider||'gemini')==='gemini'),O=M.filter(m=>(m.provider||'gemini')!=='gemini').sort((a,b)=>(b.score||0)-(a.score||0)||a.name.localeCompare(b.name));
+const sw=m=>`<button class="switch ${m.enabled?'on':''}" data-a="mtog" data-n="${esc(m.name)}" data-v="${m.enabled?0:1}" role="switch" aria-checked="${m.enabled}" aria-label="${esc(m.name)}"></button>`;
+const sc=m=>SCORE(m)||'<span class="mu">—</span>';
+return `<div class="card"><div class="h"><b>${t('md_gem')}</b>${TIP('md_help')}<span class="sp"></span><button class="btn sec" data-a="disc">${t('disc')}</button><button class="btn" data-a="addm">${t('md_add')}</button></div><div class="scroll"><table><tr><th>Model</th><th>${t('md_kind')}</th><th>${t('md_score')}</th><th>rpd</th><th>rpm</th><th></th></tr>${G.map(m=>`<tr><td><span class="mono">${esc(m.name)}</span> ${m.enabled?'':`<span class="pill off">${t('off')}</span>`}${m.dead?` <span class="pill wait">${t('unavail')}</span>`:''}</td><td class="kind">${KIND(m.kind)}</td><td>${sc(m)}</td><td>${m.rpd||`<span class="mu">${t('unknown')}</span>`}</td><td>${m.rpm||`<span class="mu">${t('unknown')}</span>`}</td><td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-a="editm" data-n="${esc(m.name)}">${t('edit')}</button> <button class="btn ghost sm d" data-a="delm" data-n="${esc(m.name)}">${t('del')}</button></td></tr>`).join('')}</table></div></div>
+${O.length?`<div class="card"><div class="h"><b>${t('md_other')} (${O.length})</b>${TIP('md_other_h')}<span class="sp"></span><button class="btn sec sm" data-tab="prov">${t('pv_manage')}</button></div><div class="scroll"><table><tr><th>Model</th><th>${t('md_prov')}</th><th>${t('md_score')}</th><th>${t('md_sees')}</th><th>${t('md_on')}</th></tr>${O.map(m=>`<tr><td><b>${esc(m.label||m.name)}</b>${m.dead?` <span class="pill wait">${t('unavail')}</span>`:''}<span class="who mono">${esc(m.name)}</span></td><td>${esc(pName(m.provider))}</td><td>${sc(m)}</td><td class="kind">${(m.caps||'').includes('image')?I('image')+' '+t('md_img'):I('text')+' '+t('md_text')}</td><td>${sw(m)}</td></tr>`).join('')}</table></div></div>`:''}`}
 function modelForm(m){return `<label class="f">${t('md_name')}</label><input id="mN" class="mono" value="${esc(m?m.name:'')}" ${m?'readonly':''} placeholder="gemini-…" autocomplete="off"><label class="f">${t('md_kind')}</label><select id="mK"><option value="text" ${m&&m.kind==='text'?'selected':''}>${t('md_text')}</option><option value="tts" ${m&&m.kind==='tts'?'selected':''}>${t('md_tts')}</option><option value="embed" ${m&&m.kind==='embed'?'selected':''}>${t('md_embed')}</option></select><label class="f">rpd</label><input id="mD" type="number" min="0" value="${m?m.rpd:0}"><label class="f">rpm</label><input id="mM" type="number" min="0" value="${m?m.rpm:0}"><label class="chk"><input id="mE" type="checkbox" ${!m||m.enabled?'checked':''}> ${t('md_on')}</label>`}
 /* ---------- request log (admin) ---------- */
 let LOGS=null,LOGERR=false,SHOWGRID=false,KQ='';
@@ -276,21 +348,71 @@ const E=S.admin.events;return `<div class="card"><div class="h"><b>${t('log_h')}
 /* ---------- my keys (user) ---------- */
 function giveTab(){const K=S.my_keys;return `<div class="card"><div class="h"><b>${t('g_h')}</b>${TIP('g_help')}<span class="sp"></span><button class="btn" data-a="cadd">${t('add')}</button></div>${K.length?K.map(k=>`<div class="kc"><div class="av">${esc((k.label||k.gmail)[0].toUpperCase())}</div><div class="info"><b>${esc(k.label||'—')} <span class="pill ${k.status==='ok'?'ok':'bad'}">${k.status==='ok'?'OK':t('rejected')}</span> <span class="pill ${k.shared?'ac':'off'}">${k.shared?t('shared'):t('private')}</span></b><span class="who">${esc(k.gmail)} · …${esc(k.tail)}</span></div><div class="acts"><button class="btn ghost sm" data-a="cshare" data-id="${k.id}" data-v="${k.shared?0:1}">${k.shared?t('share_off'):t('share_on')}</button><button class="btn ghost sm d" data-a="cdel" data-id="${k.id}">${t('del')}</button></div></div>`).join(''):`<div class="empty"><div class="big">${I('plusc')}</div><h3>${t('g_none')}</h3></div>`}</div>`}
 /* ---------- chat ---------- */
-function chatTab(){const ms=S.availability.models.filter(m=>m.kind!=='tts');
-return `<div class="card chat"><div class="bar2"><span class="sp"></span><span class="mu small">${t('ch_model')}</span><select id="chm"><option value="auto">${t('ch_auto')}</option>${ms.map(m=>`<option value="${esc(m.name)}" ${CHATM===m.name?'selected':''}>${esc(m.name)}${m.working?'':' (busy)'}</option>`).join('')}</select><button class="btn sec sm" data-a="chclear">${t('ch_clear')}</button></div>
-<div class="msgs" id="msgs"></div><div class="compose"><textarea id="chin" placeholder="${t('ch_ph')}"></textarea><button class="btn" id="chsend">${t('ch_send')}</button></div></div>`}
+let ATT=[];
+const chatModels=()=>S.availability.models.filter(m=>m.kind==='text');
+const mLabel=m=>m.label||m.name;
+function modelPicker(){const ms=chatModels(),g={};for(const m of ms)(g[m.provider||'gemini']=g[m.provider||'gemini']||[]).push(m);
+const top=p=>Math.max(0,...g[p].map(x=>x.score||0));
+const opt=m=>`<option value="${esc(m.name)}">${esc(mLabel(m))}${m.score!=null?' · '+m.score:''}${(m.caps||'').includes('image')?' · '+t('ch_img'):''}${m.working?'':' · '+t('ch_busy')}</option>`;
+return `<select id="chm" aria-label="${t('ch_model')}"><optgroup label="${t('ch_pick')}"><option value="auto">${t('ch_auto')}</option><option value="best">${t('ch_best')}</option></optgroup>${Object.keys(g).sort((a,b)=>(a==='gemini'?-1:b==='gemini'?1:0)||top(b)-top(a)).map(p=>`<optgroup label="${esc(pName(p))}">${g[p].sort((a,b)=>(b.score||0)-(a.score||0)).map(opt).join('')}</optgroup>`).join('')}</select>`}
+function chatTab(){return `<div class="card chat"><div class="bar2"><span class="mu small">${t('ch_model')}</span>${modelPicker()}<span class="mu small" id="chinfo"></span><span class="sp"></span><button class="btn ghost sm" data-a="chclear">${I('plus')}${t('ch_clear')}</button></div>
+<div class="msgs" id="msgs"></div><div class="compose"><div class="attach" id="atts"></div><div class="crow"><input type="file" id="chf" multiple hidden accept="image/*,video/*,audio/*,application/pdf,text/*"><button class="btn sec icon" data-a="chatt" title="${t('ch_attach')}" aria-label="${t('ch_attach')}">${I('clip')}</button><button class="btn sec icon" data-a="chyt" title="${t('ch_yt')}" aria-label="${t('ch_yt')}">${I('video')}</button><textarea id="chin" placeholder="${t('ch_ph')}"></textarea><button class="btn pri" id="chsend">${I('send')}${t('ch_send')}</button></div><div class="hint" style="margin:0">${t('ch_note')}</div></div></div>`}
+// small safe markdown: code blocks, inline code, bold, italics, lists, headings
+function md(src){return String(src).split('```').map((p,i)=>{if(i%2)return `<pre>${esc(p.replace(/^[\w+-]*\n/,''))}</pre>`;
+let out='',list=null;const close=()=>{if(list){out+=`</${list}>`;list=null}};
+const inl=x=>x.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[\s(])\*([^*\s][^*]*)\*/g,'$1<i>$2</i>');
+for(const l of esc(p).split('\n')){let m;
+if((m=l.match(/^\s*[-*•]\s+(.*)/))){if(list!=='ul'){close();out+='<ul>';list='ul'}out+=`<li>${inl(m[1])}</li>`}
+else if((m=l.match(/^\s*\d+[.)]\s+(.*)/))){if(list!=='ol'){close();out+='<ol>';list='ol'}out+=`<li>${inl(m[1])}</li>`}
+else{close();if((m=l.match(/^#{1,4}\s+(.*)/)))out+=`<p><b>${inl(m[1])}</b></p>`;else if(l.trim())out+=`<p>${inl(l)}</p>`}}
+close();return out}).join('')}
+const attIco=f=>I(f.url?'video':/^image/.test(f.mime||'')?'image':/^(video|audio)/.test(f.mime||'')?'video':'clip');
 function chatMsgs(){const box=$('#msgs');if(!box)return;const items=CHAT.length?CHAT:[{role:'model',text:t('ch_hello'),hello:true}];
-box.innerHTML=items.map(m=>m.role==='error'?`<div class="msg e">${esc(m.text)}</div>`:`<div class="msg ${m.role==='user'?'u':'m'}">${esc(m.text)}${m.meta?`<span class="meta">${esc(m.meta)}</span>`:''}</div>`).join('')+(SENDING?'<div class="msg m typing"><span></span><span></span><span></span></div>':'');box.scrollTop=box.scrollHeight}
-function chatAfter(){chatMsgs();const sel=$('#chm');if(sel)sel.value=CHATM;const inp=$('#chin');if(!inp)return;inp.focus();
-inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}});inp.addEventListener('input',()=>{inp.style.height='46px';inp.style.height=Math.min(160,inp.scrollHeight)+'px'});
-$('#chsend').onclick=sendChat;sel.onchange=()=>{CHATM=sel.value;localStorage.setItem('hubChatModel',CHATM)}}
-async function sendChat(){const inp=$('#chin');const text=inp.value.trim();if(!text||SENDING)return;inp.value='';inp.style.height='46px';
-CHAT.push({role:'user',text});SENDING=true;chatMsgs();
-const hist=CHAT.filter(m=>m.role==='user'||m.role==='model').slice(-30).map(m=>({role:m.role,text:m.text}));
+box.innerHTML=items.map(m=>m.role==='error'?`<div class="msg e">${esc(m.text)}</div>`:`<div class="msg ${m.role==='user'?'u':'m'}">${m.files&&m.files.length?`<div class="att">${m.files.map(f=>`<span>${attIco(f)}${esc(f.name||'file')}</span>`).join('')}</div>`:''}${m.role==='user'?esc(m.text).replace(/\n/g,'<br>'):md(m.text)}${m.meta?`<span class="meta">${esc(m.meta)}</span>`:''}</div>`).join('')+(SENDING?'<div class="msg m typing"><span></span><span></span><span></span></div>':'');box.scrollTop=box.scrollHeight}
+function drawAtt(){const box=$('#atts');if(box)box.innerHTML=ATT.map((f,i)=>`<span class="achip">${attIco(f)}<span title="${esc(f.name)}">${esc(f.name)}</span>${f.kind==='upload'&&f.state!=='ACTIVE'?(f.state==='FAILED'?`<b class="lowp">${t('ch_fail')}</b>`:f.pct<100?`<span class="prog"><i style="width:${f.pct}%"></i></span>`:`<span class="mu">${t('ch_prep')}</span>`):''}<button data-a="chrm" data-id="${i}" aria-label="${t('del')}">${I('x')}</button></span>`).join('');
+const s=$('#chsend');if(s)s.disabled=SENDING||ATT.some(f=>f.kind==='upload'&&f.state!=='ACTIVE')}
+function chInfo(){const el=$('#chinfo');if(!el)return;const m=chatModels().find(x=>x.name===CHATM),pv=m&&(m.provider||'gemini');
+el.textContent=CHATM==='auto'?t('ch_auto_h'):CHATM==='best'?t('ch_best_h'):m?[pName(pv),m.score!=null?t('md_score')+' '+m.score:'',(m.caps||'').includes('image')||pv==='gemini'||pv==='vertex'?t('ch_img'):'',pv==='gemini'||pv==='vertex'?t('ch_vid'):''].filter(Boolean).join(' · '):''}
+const readB64=file=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=no;r.readAsDataURL(file)});
+// pictures and text go inline (small); video, audio, PDF and big files are uploaded to Google in pieces first
+async function addFiles(list){for(const file of list){const mime=file.type||'';
+if(!/^(image|video|audio|text)\/[\w.+-]+$/.test(mime)&&mime!=='application/pdf'){toast(t('ch_kind')+': '+file.name,'bad');continue}
+if(file.size>2e9){toast(t('ch_big'),'bad');continue}
+const inl=ATT.filter(f=>f.kind==='inline').reduce((a,f)=>a+f.size,0);
+if(/^(image|text)\//.test(mime)&&file.size<=2.5e6&&inl+file.size<=3e6){ATT.push({kind:'inline',name:file.name,mime,size:file.size,data:await readB64(file)});drawAtt();continue}
+const f={kind:'upload',name:file.name,mime,size:file.size,pct:0,state:'uploading'};ATT.push(f);drawAtt();uploadFile(file,f)}}
+const wait=ms=>new Promise(z=>setTimeout(z,ms));
+async function uploadFile(file,f){try{const r=await api('/api/upload/start',{mime:f.mime,size:file.size,name:file.name});if(!r.ok)throw new Error(r.d.error);f.id=r.d.id;const C=r.d.chunk;
+for(let off=0;off<file.size;off+=C){if(!ATT.includes(f))return;
+for(let tries=1;;tries++){const res=await fetch(`/api/upload/chunk?id=${encodeURIComponent(f.id)}&offset=${off}`,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file.slice(off,off+C)}).catch(()=>null);
+const j=res?await res.json().catch(()=>({})):{};
+if(res&&res.ok){if(j.done)f.state=j.state||'PROCESSING';break}
+if(res&&res.status===409&&j.received>off)break; // that piece did arrive, only the answer was lost
+if(tries>=3)throw new Error(j.error||t('err_net'));await wait(1500*tries)}
+f.pct=Math.min(100,Math.round((off+C)/file.size*100));drawAtt()}
+f.pct=100;drawAtt();
+while(f.state!=='ACTIVE'&&f.state!=='FAILED'&&ATT.includes(f)){await wait(3000);const s=await api('/api/upload/status?id='+encodeURIComponent(f.id));if(s.ok)f.state=s.d.state;drawAtt()}
+}catch(e){f.state='FAILED';toast(e.message||t('ch_fail'),'bad');drawAtt()}}
+function chatAfter(){chatMsgs();drawAtt();const sel=$('#chm');if(sel){if(![...sel.options].some(o=>o.value===CHATM))CHATM='auto';sel.value=CHATM;chInfo()}
+const inp=$('#chin');if(!inp)return;inp.focus();
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendChat()}});
+inp.addEventListener('input',()=>{inp.style.height='46px';inp.style.height=Math.min(180,inp.scrollHeight)+'px'});
+inp.addEventListener('paste',e=>{const fs=[...((e.clipboardData&&e.clipboardData.files)||[])];if(fs.length){e.preventDefault();addFiles(fs)}});
+$('#chsend').onclick=sendChat;sel.onchange=()=>{CHATM=sel.value;localStorage.setItem('hubChatModel',CHATM);chInfo()};
+$('#chf').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
+const box=$('.chat');box.addEventListener('dragover',e=>e.preventDefault());box.addEventListener('drop',e=>{e.preventDefault();addFiles([...e.dataTransfer.files])})}
+function saveChat(){try{sessionStorage.setItem('hubChat',JSON.stringify(CHAT.slice(-60).map(m=>m.files?{...m,files:m.files.map(({data,...f})=>f)}:m)))}catch(e){}}
+async function sendChat(){const inp=$('#chin');const text=inp.value.trim();if((!text&&!ATT.length)||SENDING)return;
+if(ATT.some(f=>f.kind==='upload'&&f.state!=='ACTIVE')){toast(t('ch_wait'),'bad');return}
+const files=ATT.map(f=>f.kind==='yt'?{url:f.url,name:f.name}:f.kind==='upload'?{upload:f.id,name:f.name,mime:f.mime}:{mime:f.mime,data:f.data,name:f.name});
+inp.value='';inp.style.height='46px';ATT=[];CHAT.push({role:'user',text,files});SENDING=true;chatMsgs();drawAtt();
+const last=CHAT.length-1;
+// earlier pictures are not sent again (keeps requests small); uploaded videos and YouTube links stay in the conversation
+const hist=CHAT.map((m,i)=>[m,i]).filter(([m])=>m.role==='user'||m.role==='model').slice(-30).map(([m,i])=>({role:m.role,text:m.text,files:(m.files||[]).filter(f=>i===last||!f.data).filter(f=>f.data||f.upload||f.url).map(f=>f.data?{mime:f.mime,data:f.data}:f.upload?{upload:f.upload}:{url:f.url})}));
 const r=await api('/api/chat',{model:CHATM,messages:hist});SENDING=false;
 if(r.ok){const h=r.d.hub||{};CHAT.push({role:'model',text:r.d.text||'(empty)',meta:`${h.model||''} · ${h.source==='own'?t('src_own'):t('src_pool')} · ${num(h.tokens)} ${t('tokens')}`})}
-else{CHAT.push({role:'error',text:(r.d.error||'error')+(r.d.alternatives&&r.d.alternatives.length?' → '+r.d.alternatives.join(', '):'')})}
-sessionStorage.setItem('hubChat',JSON.stringify(CHAT.slice(-60)));chatMsgs();refresh()}
+else CHAT.push({role:'error',text:(r.d.error||'error')+(r.d.alternatives&&r.d.alternatives.length?' → '+r.d.alternatives.join(', '):'')});
+saveChat();chatMsgs();drawAtt();refresh()}
 /* ---------- data ---------- */
 async function refresh(){if(!ME||BUSY||dlg.open)return;const r=await api('/api/state');if(r.s===401){ME=null;S=null;loginView();return}if(r.ok){S=r.d;ME=S.user}draw()}
 async function boot(){const r=await api('/api/me');if(r.ok){ME=r.d.user;const s=await api('/api/state');if(s.ok)S=s.d;shell()}else loginView()}
@@ -301,8 +423,8 @@ setInterval(tick,1000);setInterval(refresh,20000);document.addEventListener('vis
 document.addEventListener('click',async e=>{
 const tb=e.target.closest('[data-tab]');if(tb){TAB=tb.dataset.tab;if(TAB==='reqlog')LOGS=null;localStorage.setItem('hubTab',TAB);shell();return}
 const sn=e.target.closest('[data-snip]');if(sn){SNIP=sn.dataset.snip;localStorage.setItem('hubSnip',SNIP);draw(true);return}
-if(e.target.id==='lang'){LANG=LANG==='bn'?'en':'bn';localStorage.setItem('hubLang',LANG);ME?shell():loginView();return}
-if(e.target.id==='probe'){const b=e.target;b.disabled=true;BUSY=true;const P=S.admin.profiles;let good=0,lim=0,bad=0,fin=0;
+if(e.target.closest('#lang')){LANG=LANG==='bn'?'en':'bn';localStorage.setItem('hubLang',LANG);ME?shell():loginView();return}
+if(e.target.closest('#probe')){const b=e.target.closest('#probe');b.disabled=true;BUSY=true;const P=S.admin.profiles;let good=0,lim=0,bad=0,fin=0;
 b.textContent=`${t('checking')}…`;
 // every key at once; each key checks its models in parallel on the server
 await Promise.all(P.map(async p=>{const r=await api('/api/admin/keys.probe',{id:p.id});fin++;b.textContent=`${t('checking')} ${fin}/${P.length}…`;
@@ -311,7 +433,22 @@ BUSY=false;b.disabled=false;toast(`${t('checked')}: ${good} OK, ${lim} limit${ba
 const a=e.target.closest('[data-a]');if(!a)return;const act=a.dataset.a,id=+a.dataset.id,P=S&&S.admin&&S.admin.profiles.find(p=>p.id===id);
 const B=(c,l)=>`<button class="btn sec" data-a="cancel">${t('cancel')}</button><button class="btn ${c||''}" data-a="${l[0]}" ${l[2]||''}>${l[1]}</button>`;
 const done=async(r,msg)=>{if(r.ok){closeModal();toast(msg||t('saved'),'good');await refresh()}else setErr(r.d.error)};
-if(act==='logout'){await api('/api/logout',{});ME=null;S=null;CHAT=[];sessionStorage.removeItem('hubChat');loginView();return}
+if(act==='pvtog'){const r=await api('/api/admin/providers.toggle',{id:a.dataset.p,enabled:!!+a.dataset.v});if(!r.ok)toast(r.d.error,'bad');await refresh();return}
+if(act==='mtog'){const r=await api('/api/admin/models.toggle',{name:a.dataset.n,enabled:!!+a.dataset.v});if(!r.ok)toast(r.d.error,'bad');await refresh();return}
+if(act==='pvadd'){const p=S.admin.providers.find(x=>x.id===a.dataset.p),su=safeUrl(p.signup);modal(t('pv_addkey')+' · '+esc(p.name),`<div class="hint">${t('pv_key_h')}</div>${su?`<p style="margin:8px 0 0"><a href="${esc(su)}" target="_blank" rel="noopener noreferrer">${I('ext')} ${esc(su)}</a></p>`:''}<label class="f">${t('m_label')}</label><input id="fL" autocomplete="off"><label class="f">${t('m_key')}</label><div class="inp"><input id="fK" type="password" class="mono" autocomplete="off" spellcheck="false"><button type="button" class="btn sec sm" data-a="eye">${t('show')}</button></div>`,B('',['dopvadd',t('verify'),`data-p="${esc(p.id)}"`]))}
+if(act==='dopvadd')await busy(a,t('verifying'),async()=>done(await api('/api/admin/keys.add',{provider:a.dataset.p,label:$('#fL').value,key:$('#fK').value}),t('added')));
+if(act==='pvprobe'){a.disabled=true;const r=await api('/api/admin/keys.probe',{id});a.disabled=false;if(r.ok){const R=r.d.results,okc=R.filter(x=>x.outcome==='ok').length;toast(`${t('pv_tested')}: ${okc}/${R.length} OK${R.some(x=>x.outcome==='invalid_key')?' · '+t('rejected'):''}`,okc?'good':'bad')}else toast(r.d.error,'bad');refresh();return}
+if(act==='pvown'){const p=a.dataset.p?S.admin.providers.find(x=>x.id===a.dataset.p):null;
+const ml=p?p.models.map(n=>S.admin.models.find(m=>m.name===n)).filter(Boolean).map(m=>[m.upstream||m.name,m.label||'',(m.caps||'').includes('image')?'image':''].join(' | ').replace(/( \| )+$/,'')).join('\n'):'';
+modal(t('pv_custom'),`<div class="hint">${t('pv_custom_h')}</div><label class="f">${t('pv_name')}</label><input id="pN" value="${esc(p?p.name:'')}" ${p?'readonly':''} autocomplete="off"><label class="f">${t('pv_base')}</label><input id="pB" class="mono" value="${esc(p?p.base_url:'')}" placeholder="https://api.example.com/v1" autocomplete="off"><label class="f">${t('pv_mlist')}</label><textarea id="pM" class="mono" rows="5" spellcheck="false" placeholder="org/model-name:free | Model name | image">${esc(ml)}</textarea><div class="hint">${t('pv_mlist_h')}</div><label class="f">${t('pv_note')}</label><input id="pT" value="${esc(p?p.note:'')}" autocomplete="off"><label class="chk"><input id="pK" type="checkbox" ${p&&p.keyless?'checked':''}> <span>${t('pv_keyless_chk')}</span></label>`,B('',['dopvown',t('save'),p?`data-p="${esc(p.id)}"`:'']),true)}
+if(act==='dopvown')await busy(a,'…',async()=>done(await api('/api/admin/providers.save',{id:a.dataset.p||undefined,name:$('#pN').value,base_url:$('#pB').value,models:$('#pM').value,note:$('#pT').value,keyless:$('#pK').checked})));
+if(act==='pvdel'){modal(t('m_del'),`<p>${t('pv_del_t')}</p>`,B('danger',['dopvdel',t('del'),`data-p="${esc(a.dataset.p)}"`]))}
+if(act==='dopvdel')await done(await api('/api/admin/providers.delete',{id:a.dataset.p}),t('deleted'));
+if(act==='chatt'){$('#chf').click();return}
+if(act==='chyt'){modal(t('ch_yt'),`<input id="yU" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off">`,B('',['dochyt',t('ch_add')]))}
+if(act==='dochyt'){const u=$('#yU').value.trim();if(!/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\/\S+$/i.test(u)){setErr(t('ch_yt_bad'));return}ATT.push({kind:'yt',url:u,name:'YouTube · '+u.replace(/^https:\/\/(www\.|m\.)?/i,'').slice(0,36)});closeModal();drawAtt();const ci=$('#chin');if(ci)ci.focus();return}
+if(act==='chrm'){ATT.splice(id,1);drawAtt();return}
+if(act==='logout'){ATT=[];await api('/api/logout',{});ME=null;S=null;CHAT=[];sessionStorage.removeItem('hubChat');loginView();return}
 if(act==='cancel'){closeModal();return}
 if(act==='lgall'||act==='lgerr'){LOGERR=act==='lgerr';LOGS=null;draw(true);return}
 if(act==='bulk'){modal(t('bulk'),`<div class="hint">${t('bulk_h')}</div><textarea id="bk" class="mono" rows="8" style="margin-top:8px;height:auto" placeholder="AIza...\nAIza... voice-2\nname@gmail.com AQ.... scripts" spellcheck="false" autocomplete="off"></textarea><div id="bkout" class="small" style="margin-top:8px"></div>`,B('',['dobulk',t('bulk_go')]),true);return}
@@ -373,4 +510,4 @@ boot();
 document.addEventListener('input',e=>{if(e.target.id==='kq'){KQ=e.target.value;draw()}});
 // numbers roll up once when a page opens; skipped for people who prefer less motion
 function countUp(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;document.querySelectorAll('.stat .n,.mt2 .big').forEach(el=>{const txt=el.textContent,to=+txt.replace(/[^0-9]/g,'');if(!to||to>1e7)return;const t0=performance.now(),d=650;
-const step=n=>{const k=Math.min(1,(n-t0)/d),e=1-Math.pow(1-k,3);el.textContent=k<1?Math.round(to*e).toLocaleString():txt;if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)})}
+if(txt.includes('/'))return;const step=n=>{const k=Math.min(1,(n-t0)/d),e=1-Math.pow(1-k,3);el.textContent=k<1?Math.round(to*e).toLocaleString():txt;if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)})}

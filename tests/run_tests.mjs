@@ -2,9 +2,9 @@
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-const HUB = 'http://127.0.0.1:3101', MOCK = 'http://127.0.0.1:8791';
+const HUB = 'http://127.0.0.1:3101', MOCK = 'http://127.0.0.1:8791', OAI = 'http://127.0.0.1:8792';
 const env = { ...process.env, PGLITE_DIR: 'memory', KEY_ENC_SECRET: 'test-enc-secret-0123456789', SESSION_SECRET: 'test-session-secret-0123456789',
-  ADMIN_USERNAME: 'boss', ALLOW_LEASE: '1', HEDGE_MS: '1500', CRON_SECRET: 'test-cron-secret-0123456789', ADMIN_PASSWORD: 'boss-password-1', GEMINI_UPSTREAM: MOCK + '/v1beta/models', PORT: '3101' };
+  ADMIN_USERNAME: 'boss', ALLOW_LEASE: '1', HEDGE_MS: '1500', CRON_SECRET: 'test-cron-secret-0123456789', ADMIN_PASSWORD: 'boss-password-1', GEMINI_UPSTREAM: MOCK + '/v1beta/models', PORT: '3101', OPENAI_UPSTREAM: OAI + '/v1', DEFAULT_OFF_PROVIDERS: 'ovh,kilo' };
 const procs = [];
 const run = (cmd, args, o = {}) => { const p = spawn(cmd, args, { env, stdio: 'ignore', ...o }); procs.push(p); return p; };
 let pass = 0, failn = 0;
@@ -27,6 +27,7 @@ const body = { contents: [{ parts: [{ text: 'hi' }] }] };
 
 try {
   run('python3', ['tests/mock_gemini.py', '8791']);
+  run('python3', ['tests/mock_openai.py', '8792']);
   run('node_modules/.bin/next', ['start', '-p', '3101']);
   for (let i = 0; i < 60; i++) { try { await fetch(HUB + '/api/me'); break; } catch { await sleep(500); } }
 
@@ -389,6 +390,95 @@ try {
   ok(st.state === 'off', 'turned-off key shows as off');
   r = await call('/api/admin/keys.delete', { method: 'POST', cookie: ck, body: { id: kA } });
   ok(r.s === 200, 'key deleted');
+  console.log('other providers');
+  {
+    const oai = (o) => fetch(OAI + '/_control', { method: 'POST', body: JSON.stringify(o) });
+    const last = async () => (await fetch(OAI + '/_last')).json();
+    let st = (await call('/api/state', { cookie: ck })).j.admin;
+    ok(st.providers.some((p) => p.id === 'nvidia') && st.providers.some((p) => p.id === 'ovh' && p.keyless), 'built-in providers are listed');
+    ok(!st.models.find((m) => m.name === 'gemini-4-hydrogen').enabled, 'a Gemini model Google does not list is switched off by the model sync');
+    r = await call('/v1/models', { token: tAdmin });
+    ok(!r.j.data.some((m) => /@/.test(m.id)), 'no other-provider models before a provider is ready');
+    // keyless provider: switch it on and use it by name
+    await call('/api/admin/providers.toggle', { method: 'POST', cookie: ck, body: { id: 'ovh', enabled: true } });
+    r = await call('/v1/models', { token: tAdmin });
+    ok(r.j.data.some((m) => m.id === 'deepseek-v4.1-flash@ovh' && m.owned_by === 'ovh'), 'switched-on keyless provider shows its models');
+    r = await call('/v1/chat/completions', { method: 'POST', token: tAdmin, body: { model: 'deepseek-v4.1-flash@ovh', messages: [{ role: 'system', content: 'S' }, { role: 'user', content: 'hello' }] } });
+    ok(r.s === 200 && r.j.choices[0].message.content === 'mock:DeepSeek-V4.1-Flash-1017:hello sys=S' && r.j.model === 'deepseek-v4.1-flash@ovh', 'OpenAI call served by the keyless provider, reasoning text stripped', JSON.stringify(r.j).slice(0, 200));
+    const lr = await last();
+    ok(lr.auth === '', 'keyless provider gets no Authorization header');
+    // Gemini-style caller falls back to another provider when every Gemini key is used up
+    await mock('*', M, 'day_quota'); await mock('*', 'gemini-3.5-flash-lite', 'day_quota'); await mock('*', 'gemini-flash-latest', 'day_quota');
+    r = await call('/v1beta/models/' + M + ':generateContent', { method: 'POST', headers: { 'x-goog-api-key': tAdmin }, body: { contents: [{ role: 'user', parts: [{ text: 'ping' }] }] } });
+    ok(r.s === 200 && /@ovh$/.test(r.j.modelVersion) && /^mock:.*:ping$/.test(r.j.candidates[0].content.parts[0].text), 'Gemini-format request answered by another provider when Gemini is used up', JSON.stringify(r.j).slice(0, 220));
+    // video can only go to Gemini: no fallback to a text provider
+    r = await call('/v1beta/models/' + M + ':generateContent', { method: 'POST', headers: { 'x-goog-api-key': tAdmin }, body: { contents: [{ parts: [{ inlineData: { mimeType: 'video/mp4', data: 'AAAA' } }, { text: 'what happens?' }] }] } });
+    ok(r.s !== 200 || !/@/.test(r.j.modelVersion || ''), 'video request is never sent to a text-only provider', String(r.s) + ' ' + JSON.stringify(r.j).slice(0, 300));
+    // pictures only go to models that see images
+    await oai({ reset: true });
+    r = await call('/v1/chat/completions', { method: 'POST', token: tAdmin, body: { model: 'deepseek-v4.1-flash@ovh,qwen3.5-397b@ovh', messages: [{ role: 'user', content: [{ type: 'text', text: 'what is this' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,iVBORw0KGgo=' } }] }] } });
+    const lim = await last();
+    ok(r.s === 200 && r.j.model === 'qwen3.5-397b@ovh' && lim.calls.every((c) => c !== 'DeepSeek-V4.1-Flash-1017') && ['Qwen3.5-397B-A17B', 'Qwen3.8-27B'].includes(lim.last.model) && lim.last.messages[0].content.some((p) => p.type === 'image_url'), 'picture goes to an image-capable model as image_url', (lim.last && lim.last.model) + ' ' + JSON.stringify(r.j).slice(0, 300) + ' calls=' + JSON.stringify(lim.calls));
+    // a provider that needs a key: wrong key refused, good key accepted, its models appear
+    r = await call('/api/admin/keys.add', { method: 'POST', cookie: ck, body: { provider: 'nvidia', key: 'BAD-nvapi-key-123456' } });
+    ok(r.s === 400 && /rejected/.test(r.j.error), 'wrong provider key is refused', JSON.stringify(r.j));
+    r = await call('/api/admin/keys.add', { method: 'POST', cookie: ck, body: { provider: 'nvidia', key: 'nvapi-good-key-123456', label: 'nv' } });
+    ok(r.s === 200, 'good provider key is added', JSON.stringify(r.j));
+    await call('/api/admin/keys.add', { method: 'POST', cookie: ck, body: { provider: 'nvidia', key: 'nvapi-good-key-123456' } }).then((x) => ok(x.s === 409, 'same provider key twice refused'));
+    await oai({ reset: true });
+    r = await call('/v1/chat/completions', { method: 'POST', token: tAdmin, body: { model: 'best', messages: [{ role: 'user', content: 'hi' }] } });
+    ok(r.s === 200 && r.j.model === 'kimi-k3.1-pro@nvidia' && (await last()).auth === 'Bearer nvapi-good-key-123456', '"best" picks the strongest model (Gemini used up)', r.j.model);
+    // provider limits: a used-up model rests, the next one answers
+    await oai({ model: 'moonshotai/kimi-k3.1-pro', mode: 'day' });
+    r = await call('/v1/chat/completions', { method: 'POST', token: tAdmin, body: { model: 'best', messages: [{ role: 'user', content: 'hi' }] } });
+    ok(r.s === 200 && r.j.model !== 'kimi-k3.1-pro@nvidia', 'daily limit on one provider model moves on to the next', r.j.model);
+    st = (await call('/api/state', { cookie: ck })).j.admin;
+    ok((st.status['kimi-k3.1-pro@nvidia'] || []).some((x) => x.state === 'cooling'), 'used-up provider model shows as cooling');
+    ok(!st.profiles.some((p) => p.tail === '3456'), 'provider keys stay out of the Gemini key list');
+    // probing a provider key, switching a provider off
+    const nvKey = st.providers.find((p) => p.id === 'nvidia').keys[0];
+    r = await call('/api/admin/keys.probe', { method: 'POST', cookie: ck, body: { id: nvKey.id } });
+    ok(r.s === 200 && r.j.results.length >= 5, 'probe checks every model of the provider');
+    await call('/api/admin/providers.toggle', { method: 'POST', cookie: ck, body: { id: 'nvidia', enabled: false } });
+    r = await call('/v1/models', { token: tAdmin });
+    ok(!r.j.data.some((m) => /@nvidia$/.test(m.id)), 'switched-off provider disappears from the model list');
+    // own provider
+    r = await call('/api/admin/providers.save', { method: 'POST', cookie: ck, body: { name: 'My Relay', base_url: 'https://relay.example.com/v1', keyless: true, models: 'org/big-model:free | Big Model | image' } });
+    ok(r.s === 200 && r.j.id === 'my-relay', 'admin adds an own OpenAI-compatible provider', JSON.stringify(r.j));
+    r = await call('/v1/chat/completions', { method: 'POST', token: tAdmin, body: { model: 'big-model@my-relay', messages: [{ role: 'user', content: 'yo' }] } });
+    ok(r.s === 200 && /mock:org\/big-model:free:yo/.test(r.j.choices[0].message.content), 'own provider answers', JSON.stringify(r.j).slice(0, 160));
+    r = await call('/api/admin/providers.save', { method: 'POST', cookie: ck, body: { name: 'x', base_url: 'http://10.0.0.1/v1', models: 'a' } });
+    ok(r.s === 400, 'own provider must use https');
+    r = await call('/api/admin/providers.delete', { method: 'POST', cookie: ck, body: { id: 'groq' } });
+    ok(r.s === 400, 'built-in provider cannot be deleted');
+    await call('/api/admin/providers.delete', { method: 'POST', cookie: ck, body: { id: 'my-relay' } });
+    // web chat with the strongest-first choice and an uploaded video (Google resumable upload, pinned key)
+    await mock('*', M, 'ok'); await mock('*', 'gemini-3.5-flash-lite', 'ok'); await mock('*', 'gemini-flash-latest', 'ok');
+    r = await call('/api/chat', { method: 'POST', cookie: ck, body: { model: 'auto', messages: [{ role: 'user', text: 'hi' }] } });
+    ok(r.s === 200 && !/@/.test(r.j.hub.model), '"auto" uses Gemini first when Gemini works', r.j.hub && r.j.hub.model);
+    r = await call('/api/chat', { method: 'POST', cookie: ck, body: { model: 'auto', messages: [{ role: 'user', text: 'see', files: [{ url: 'https://www.youtube.com/watch?v=abc' }] }] } });
+    ok(r.s === 200 && !/@/.test(r.j.hub.model), 'YouTube link goes to Gemini', r.s + ' ' + JSON.stringify(r.j).slice(0, 120));
+    // big video: resumable upload in pieces, then the key that holds the file answers
+    const C14 = 262144 * 14;
+    r = await call('/api/upload/start', { method: 'POST', cookie: ck, body: { mime: 'video/mp4', size: C14 + 1000, name: 'farm.mp4' } });
+    ok(r.s === 200 && r.j.id && r.j.chunk === C14, 'video upload starts', JSON.stringify(r.j));
+    const up = r.j.id;
+    const raw = (path, buf) => fetch(HUB + path, { method: 'POST', headers: { cookie: ck, origin: HUB, 'content-type': 'application/octet-stream' }, body: buf }).then(async (x) => ({ s: x.status, j: await x.json().catch(() => ({})) }));
+    r = await raw(`/api/upload/chunk?id=${up}&offset=5`, Buffer.alloc(10));
+    ok(r.s === 409, 'a piece out of order is refused');
+    r = await raw(`/api/upload/chunk?id=${up}&offset=0`, Buffer.alloc(C14));
+    ok(r.s === 200 && r.j.done === false, 'first piece taken', JSON.stringify(r.j));
+    r = await raw(`/api/upload/chunk?id=${up}&offset=${C14}`, Buffer.alloc(1000));
+    ok(r.s === 200 && r.j.done === true && r.j.state === 'PROCESSING', 'last piece finishes the upload', JSON.stringify(r.j));
+    r = await call('/api/chat', { method: 'POST', cookie: ck, body: { model: 'auto', messages: [{ role: 'user', text: 'what happens', files: [{ upload: up }] }] } });
+    ok(r.s === 409, 'chat waits while Google prepares the video', String(r.s));
+    r = await call('/api/upload/status?id=' + up, { cookie: ck });
+    ok(r.s === 200 && r.j.state === 'ACTIVE', 'upload status turns ACTIVE', JSON.stringify(r.j));
+    r = await call('/api/chat', { method: 'POST', cookie: ck, body: { model: 'best', messages: [{ role: 'user', text: 'what happens', files: [{ upload: up }] }] } });
+    const lg = await (await fetch(MOCK + '/_lastgen')).json();
+    ok(r.s === 200 && !/@/.test(r.j.hub.model) && JSON.stringify(lg.body).includes('mock.files/files/up') && JSON.stringify(lg.body).includes(lg.key + '"'), 'video question goes to Gemini, on the key that holds the file', JSON.stringify(r.j).slice(0, 160) + ' ' + JSON.stringify(lg).slice(0, 200));
+    await call('/api/admin/providers.toggle', { method: 'POST', cookie: ck, body: { id: 'ovh', enabled: false } });
+  }
 } catch (e) { failn++; console.log('CRASH', e); }
 finally { procs.forEach((p) => p.kill()); }
 console.log(`\n${pass} passed, ${failn} failed`);
