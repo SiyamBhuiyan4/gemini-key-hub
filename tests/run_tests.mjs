@@ -92,9 +92,11 @@ try {
   const ckA = la.setCookie.split(';')[0];
   const lb = await call('/api/login', { method: 'POST', body: { username: 'bob', password: 'password-bob' } });
   const ckB = lb.setCookie.split(';')[0];
-  const tA = (await call('/api/token/create', { method: 'POST', cookie: ckA, body: { name: 'voice-bot' } })).j.token;
-  const tB = (await call('/api/token/create', { method: 'POST', cookie: ckB, body: { name: 'bot' } })).j.token;
-  const tAdmin = (await call('/api/token/create', { method: 'POST', cookie: ck, body: { name: 'mine' } })).j.token;
+  const tA = (await call('/api/token/create', { method: 'POST', cookie: ckA, body: { name: 'voice-bot', project: 'Voice app' } })).j.token;
+  const tB = (await call('/api/token/create', { method: 'POST', cookie: ckB, body: { name: 'bot', project: 'B bot' } })).j.token;
+  r = await call('/api/token/create', { method: 'POST', cookie: ck, body: { name: 'nobody' } });
+  ok(r.s === 400 && /who this key is for/.test(r.j.error), 'a new API key must say who it is for (project)', JSON.stringify(r.j));
+  const tAdmin = (await call('/api/token/create', { method: 'POST', cookie: ck, body: { name: 'mine', project: 'Admin tools', person: 'boss' } })).j.token;
   ok(/^hub_/.test(tA), 'alice got an API key');
   r = await call('/v1/status', { token: 'hub_nonsense' });
   ok(r.s === 401, 'bad API key -> 401');
@@ -277,7 +279,7 @@ try {
   console.log('per-minute limit');
   await call('/api/admin/users.create', { method: 'POST', cookie: ck, body: { username: 'speedy', password: 'password-speedy', daily_limit: 100, rpm_limit: 2 } });
   const ckS = (await call('/api/login', { method: 'POST', body: { username: 'speedy', password: 'password-speedy' } })).setCookie.split(';')[0];
-  const tS = (await call('/api/token/create', { method: 'POST', cookie: ckS, body: { name: 'fast' } })).j.token;
+  const tS = (await call('/api/token/create', { method: 'POST', cookie: ckS, body: { name: 'fast', project: 'Fast' } })).j.token;
   const sp = [];
   for (let i = 0; i < 3; i++) sp.push((await gen(tS, ['gemini-flash-latest', M])).s);
   ok(sp[0] === 200 && sp[1] === 200 && sp[2] === 429, 'third request in a minute is refused (rpm 2)', sp.join());
@@ -333,7 +335,7 @@ try {
   }
   console.log('per-key safety rules');
   {
-    const mk = async (rules) => (await call('/api/token/create', { method: 'POST', cookie: ck, body: { name: 'rule-test', ...rules } })).j.token;
+    const mk = async (rules) => (await call('/api/token/create', { method: 'POST', cookie: ck, body: { name: 'rule-test', project: 'Rule tests', ...rules } })).j.token;
     const chat = (tok, extra = {}, h = {}) => call('/v1/chat/completions', { method: 'POST', token: tok, headers: h, body: { model: 'auto', messages: [{ role: 'user', content: 'hi' }], ...extra } });
     const tDay = await mk({ daily_limit: 2 });
     const d1 = await chat(tDay), d2 = await chat(tDay), d3 = await chat(tDay);
@@ -372,7 +374,7 @@ try {
     const wrong = [];
     for (let i = 0; i < 31; i++) wrong.push((await call('/v1/models', { token: 'hub_' + 'x'.repeat(30) + i, headers: { 'x-real-ip': '192.0.2.77' } })).s);
     ok(wrong[0] === 401 && wrong[30] === 429, 'many wrong keys from one address get slowed down', wrong[0] + '…' + wrong[30]);
-    const bad = await call('/api/token/create', { method: 'POST', cookie: ck, body: { name: 'x', allowed_ips: 'not an ip!' } });
+    const bad = await call('/api/token/create', { method: 'POST', cookie: ck, body: { name: 'x', project: 'Rule tests', allowed_ips: 'not an ip!' } });
     ok(bad.s === 400, 'bad IP text is refused');
   }
   console.log('probe & key management');
@@ -483,6 +485,79 @@ try {
     ok(r.s === 200 && !/@/.test(r.j.hub.model) && JSON.stringify(lg.body).includes('mock.files/files/up') && JSON.stringify(lg.body).includes(lg.key + '"'), 'video question goes to Gemini, on the key that holds the file', JSON.stringify(r.j).slice(0, 160) + ' ' + JSON.stringify(lg).slice(0, 200));
     await call('/api/admin/providers.toggle', { method: 'POST', cookie: ck, body: { id: 'ovh', enabled: false } });
   }
+  console.log('sections, combined limit, projects');
+  {
+    await call('/api/admin/providers.toggle', { method: 'POST', cookie: ck, body: { id: 'nvidia', enabled: true } });
+    let st = (await call('/api/state', { cookie: ck })).j;
+    const cap = st.capacity, gs = cap.sections.find((x) => x.id === 'gemini'), M1 = gs.models.find((m) => m.name === M);
+    ok(cap && cap.total.text && cap.total.text.limit > 0, 'dashboard has a combined daily limit for text', JSON.stringify(cap && cap.total.text));
+    ok(M1 && M1.limit === M1.rpd * gs.keys && !M1.estimated, 'a limit Google reported is used for every key', JSON.stringify(M1));
+    const est = gs.models.filter((m) => m.estimated);
+    ok(est.length && est.every((m) => (/flash-lite/.test(m.name) ? m.rpd === 500 : /tts/.test(m.name) ? m.rpd === 10 : /embedding/.test(m.name) ? m.rpd === 1000 : m.rpd === 20)), 'other Gemini models use the free-tier numbers until Google reports theirs', JSON.stringify(est.map((m) => [m.name, m.rpd])));
+    const nv = cap.sections.find((x) => x.id === 'nvidia');
+    ok(nv && nv.per === 'key' && nv.rpm === 40 && nv.kinds.text.rpm_uncapped === 40 * nv.keys, 'NVIDIA counts per minute (no daily cap)', JSON.stringify(nv && nv.kinds));
+    ok(gs.free && /project/.test(gs.free.scale) && gs.signup && cap.sections.find((x) => x.id === 'groq').free.needs, 'each section says what its free plan gives and needs');
+    const sumSec = cap.sections.reduce((a, x) => a + ((x.kinds.text || {}).limit || 0), 0);
+    ok(sumSec === cap.total.text.limit, 'combined limit = sum of the sections');
+    r = await call('/api/admin/providers.limits', { method: 'POST', cookie: ck, body: { id: 'nvidia', per: 'key', rpd: 1000, rpm: 40 } });
+    ok(r.s === 200, 'admin can set a section limit');
+    st = (await call('/api/state', { cookie: ck })).j;
+    ok(st.capacity.total.text.limit === sumSec + 1000 * nv.keys, 'a new daily limit adds to the combined limit', st.capacity.total.text.limit + ' vs ' + (sumSec + 1000 * nv.keys));
+    // keys that may only use some sections
+    const pr = await call('/api/project/create', { method: 'POST', cookie: ck, body: { name: 'Rahim website', person: 'Rahim', note: 'chat widget' } });
+    ok(pr.s === 200 && pr.j.id, 'project created', JSON.stringify(pr.j));
+    ok((await call('/api/project/create', { method: 'POST', cookie: ck, body: { name: 'rahim WEBSITE' } })).s === 409, 'two projects cannot share a name');
+    const gOnly = (await call('/api/token/create', { method: 'POST', cookie: ck, body: { name: 'rahim-gemini', project_id: pr.j.id, providers: ['gemini'] } })).j;
+    const nOnly = (await call('/api/token/create', { method: 'POST', cookie: ck, body: { name: 'rahim-nvidia', project_id: pr.j.id, providers: ['nvidia'] } })).j;
+    ok(gOnly.token && nOnly.token && gOnly.project_id === pr.j.id, 'keys made for the project with chosen sections');
+    ok((await call('/api/token/create', { method: 'POST', cookie: ck, body: { name: 'x', project_id: pr.j.id, providers: [] } })).s === 400, 'a key needs at least one section');
+    ok((await call('/api/token/create', { method: 'POST', cookie: ck, body: { name: 'x', project_id: pr.j.id, providers: ['nope'] } })).s === 400, 'unknown section refused');
+    r = await call('/v1/models', { token: gOnly.token });
+    ok(r.s === 200 && r.j.data.filter((m) => !['auto', 'best'].includes(m.id)).every((m) => m.owned_by === 'google'), 'Gemini-only key lists only Gemini models', JSON.stringify(r.j.data.map((m) => m.id)));
+    r = await call('/v1/models', { token: nOnly.token });
+    ok(r.j.data.filter((m) => !['auto', 'best'].includes(m.id)).every((m) => /@nvidia$/.test(m.id)), 'NVIDIA-only key lists only NVIDIA models');
+    await mock('*', M, 'day_quota'); await mock('*', 'gemini-3.5-flash-lite', 'day_quota'); await mock('*', 'gemini-flash-latest', 'day_quota');
+    let okCalls = { gemini: 0, nvidia: 0 };
+    for (let i = 0; i < 3; i++) {
+      r = await call('/v1/chat/completions', { method: 'POST', token: gOnly.token, body: { model: 'auto', messages: [{ role: 'user', content: 'hi' }] } });
+      if (r.s === 200) okCalls.gemini++;
+      ok(r.s !== 200 || !/@/.test(r.j.model), 'Gemini-only key never falls back to other sections, even when Gemini runs low', r.s + ' ' + (r.j.model || JSON.stringify(r.j).slice(0, 120)));
+    }
+    r = await call('/v1/chat/completions', { method: 'POST', token: nOnly.token, body: { model: 'gemini-3.1-flash-lite', messages: [{ role: 'user', content: 'hi' }] } });
+    ok(r.s === 200 && /@nvidia$/.test(r.j.model), 'NVIDIA-only key is answered inside its section', r.j.model);
+    if (r.s === 200) okCalls.nvidia++;
+    r = await call('/v1beta/models/' + M + ':generateContent', { method: 'POST', headers: { 'x-goog-api-key': nOnly.token }, body: { contents: [{ parts: [{ inlineData: { mimeType: 'video/mp4', data: 'AAAA' } }, { text: 'what?' }] }] } });
+    ok(r.s !== 200, 'video on a key without the Gemini section is refused', String(r.s));
+    await mock('*', M, 'ok'); await mock('*', 'gemini-3.5-flash-lite', 'ok'); await mock('*', 'gemini-flash-latest', 'ok');
+    for (let i = 0; i < 3; i++) if ((await call('/v1/chat/completions', { method: 'POST', token: gOnly.token, body: { model: M, messages: [{ role: 'user', content: 'hi ' + i }] } })).s === 200) okCalls.gemini++;
+    const want = okCalls.gemini + okCalls.nvidia;
+    // project numbers
+    st = (await call('/api/state', { cookie: ck })).j;
+    const P1 = st.projects.find((p) => p.id === pr.j.id);
+    ok(P1 && P1.keys === 2 && P1.today === want && P1.person === 'Rahim', 'project shows its keys and today\'s requests', JSON.stringify(P1));
+    ok(st.projects.some((p) => p.name === 'Admin tools'), 'every key belongs to a project');
+    const D = (await call('/api/project/detail', { method: 'POST', cookie: ck, body: { id: pr.j.id } })).j;
+    ok(D.summary.requests === want && D.summary.tokens > 0 && D.by_section.length === 2 && D.by_key.length === 2 && D.by_day.length >= 1, 'project detail: by section, key, day', JSON.stringify(D).slice(0, 300));
+    ok(D.by_section.find((x) => x.provider === 'gemini').requests === okCalls.gemini && D.by_section.find((x) => x.provider === 'nvidia').requests === okCalls.nvidia, 'project detail splits requests by section');
+    // move a key to another project, change its sections
+    const tok = st.admin.tokens.find((t) => t.name === 'rahim-nvidia');
+    r = await call('/api/token/update', { method: 'POST', cookie: ck, body: { id: tok.id, project: 'Rahim app 2', providers: 'all' } });
+    st = (await call('/api/state', { cookie: ck })).j;
+    const moved = st.admin.tokens.find((t) => t.id === tok.id);
+    ok(r.s === 200 && moved.providers === '' && st.projects.find((p) => p.id === moved.project_id).name === 'Rahim app 2', 'a key can move to another project and get all sections');
+    // other users cannot see or touch the admin's projects
+    await mkUser('carol', 20);
+    const ckC = (await call('/api/login', { method: 'POST', body: { username: 'carol', password: 'password-carol' } })).setCookie.split(';')[0];
+    await call('/api/token/create', { method: 'POST', cookie: ckC, body: { name: 'c-bot', project: 'Carol shop' } });
+    ok((await call('/api/project/detail', { method: 'POST', cookie: ckC, body: { id: pr.j.id } })).s === 404, "a user cannot read someone else's project");
+    ok((await call('/api/project/delete', { method: 'POST', cookie: ckC, body: { id: pr.j.id } })).s === 404, "a user cannot delete someone else's project");
+    const stB = (await call('/api/state', { cookie: ckC })).j;
+    ok(stB.projects.length === 1 && stB.projects[0].name === 'Carol shop' && !stB.capacity, 'users only see their own projects, no hub-wide limits', JSON.stringify(stB.projects.map((p) => p.name)));
+    r = await call('/api/project/delete', { method: 'POST', cookie: ck, body: { id: pr.j.id } });
+    ok(r.s === 200 && r.j.keys_removed === 1, 'deleting a project removes its keys', JSON.stringify(r.j));
+    ok((await call('/v1/models', { token: gOnly.token })).s === 401, 'removed key stops working');
+  }
+
 } catch (e) { failn++; console.log('CRASH', e); }
 finally { procs.forEach((p) => p.kill()); }
 console.log(`\n${pass} passed, ${failn} failed`);

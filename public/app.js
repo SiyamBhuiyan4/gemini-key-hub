@@ -1,11 +1,48 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const TX={
+fr_mine:['আপনার সেকশন','Your sections'],fr_tab:['ফ্রিতে কী পাওয়া যায় + হিসাব','What\'s free + planner'],fr_btn:['ফ্রিতে কী পাওয়া যায়','What\'s free'],
+fr_needs:['যা লাগবে','What you need'],fr_gives:['একটা ফ্রি key যা দেয়','What one free key gives'],fr_scale:['বেশি key দিলে কীভাবে বাড়ে','How more keys add up'],
+fr_model:['Model','Model'],fr_day:['দিনে','A day'],fr_min:['মিনিটে','A minute'],fr_src:['সংখ্যাটা কোথা থেকে','Where the number comes from'],
+fr_pub:['Google-এর প্রকাশিত ফ্রি লিমিট','Google\'s published free limit'],fr_rep:['আপনার key-তে Google নিজে জানিয়েছে','Reported by Google for your keys'],fr_set:['প্রোভাইডারের প্রকাশিত','Provider\'s published limit'],
+fr_nofree:['ফ্রি লিমিট জানা নেই (হয়তো ফ্রি নয়)','No free limit known (may not be free)'],fr_allm:['সব model মিলিয়ে','all models together'],fr_have:['আপনার আছে','You have'],
+fr_now:['আজ আপনার key দিয়ে','Today with your keys'],fr_get:['ফ্রি key নিন','Get a free key'],
+pl_h:['কতগুলো key লাগবে? — হিসাব করুন','How many keys do you need? — planner'],pl_help:['দিনে কতগুলো request লাগবে লিখুন। প্রতিটি সেকশন আর model-এর ফ্রি লিমিট ধরে hub দেখাবে কতগুলো key (Google-এর জন্য কতগুলো project) লাগবে।','Type how many requests a day you need. From each section\'s and model\'s free limit, the hub shows how many keys (for Google: how many projects) you need.'],
+pl_day:['দিনে কতগুলো request','Requests a day'],pl_min:['সবচেয়ে ব্যস্ত মিনিটে (ঐচ্ছিক)','In the busiest minute (optional)'],pl_kind:['কী ধরনের কাজ','Kind of work'],
+pl_sec:['সেকশন','Section'],pl_need:['লাগবে','Keys needed'],pl_add:['আরও লাগবে','Still to add'],pl_ok:['যথেষ্ট আছে','Enough'],pl_fixed:['key লাগে না','no key needed'],
+pl_proj:['Google project','Google projects'],pl_google:['শুধু Google দিয়ে','With Google alone'],pl_gall:['সব ফ্রি Gemini model মিলিয়ে (auto)','all its free models together (auto)'],pl_one:['১টা project দেয়','One project gives'],pl_only:['শুধু এক model চাইলে —','If you only use'],pl_on:['এই model-এ','on'],
+pl_all:['এখন সব সেকশন মিলিয়ে দিনে','All your sections together now give a day'],pl_cov:['আপনার লক্ষ্য পূরণ হচ্ছে','your target is covered'],pl_short:['আরও লাগবে','short by'],
+pl_note:['Google ফ্রি লিমিট project ধরে গোনে — একই project-এর key একটাই লিমিট ভাগ করে। তাই এখানে ১টা key = ১টা আলাদা project। Groq, OpenRouter, NVIDIA লিমিট account ধরে গোনে: একই account-এর বাড়তি key কিছু যোগ করে না।','Google counts free limits per project — keys from one project share one allowance, so here 1 key = 1 separate project. Groq, OpenRouter and NVIDIA count per account: extra keys on the same account add nothing.'],
+pl_nodaily:['দৈনিক সীমা নেই','no daily cap'],pl_unknown:['জানা নেই','unknown'],
+t_proj:['প্রজেক্ট','Projects'],t_proj_s:['প্রতিটি key কার জন্য — আর প্রতিটি প্রজেক্ট কতটা ব্যবহার করছে','Who each key is for — and how much every project uses'],
+cap_h:['আজকের মোট লিমিট','Combined limit today'],cap_help:['সব সেকশনের সব key মিলিয়ে আজ কতগুলো request করা যায়। প্রতিটি প্রোভাইডারের প্রকাশিত ফ্রি লিমিট ধরে হিসাব; Google নিজে কোনো লিমিট জানালে সেটাই ধরা হয়।','How many requests all keys in all sections allow today together. Counted from each provider\'s published free limits; when Google itself reports a limit, that number is used.'],
+cap_left:['আজ বাকি','left today'],cap_of:['এর মধ্যে','of'],cap_req:['request (লেখা/চ্যাট)','requests (text & chat)'],cap_usedtoday:['আজ ব্যবহার হয়েছে','used today'],
+cap_rpm:['দৈনিক সীমা নেই এমন সেকশন থেকে আরও','plus, from sections with no daily cap,'],cap_rpm2:['request প্রতি মিনিটে','requests a minute'],
+cap_tok:['টোকেন সীমা','Token cap'],cap_unk:['model-এর লিমিট প্রকাশিত নয়, গোনা হয়নি','models have no published limit and are not counted'],
+cap_sec:['সেকশন','Section'],cap_daily:['দৈনিক লিমিট','Daily limit'],cap_used:['আজ ব্যবহার','Used today'],cap_leftc:['বাকি','Left'],cap_min:['প্রতি মিনিটে','Per minute'],cap_reset:['রিসেট','Resets'],
+cap_nocap:['দৈনিক সীমা নেই','no daily cap'],cap_voice:['ভয়েস','Voice'],cap_embed:['Embedding','Embeddings'],cap_text:['লেখা ও চ্যাট','Text & chat'],
+lim_model:['প্রতি key, প্রতি model','per key, per model'],lim_key:['প্রতি key (সব model মিলিয়ে)','per key (all models together)'],lim_day:['দিনে','a day'],lim_min:['মিনিটে','a minute'],lim_tok:['টোকেন দিনে','tokens a day'],
+lim_none:['লিমিট প্রকাশিত নয়','no published limit'],lim_gem:['প্রতি key, প্রতি model — Google-এর ফ্রি লিমিট (Models পেজে বদলানো যায়)','per key, per model — Google\'s free limits (change them on the Models page)'],
+lim_edit:['লিমিট','Limits'],lim_h:['এই সেকশনের ফ্রি লিমিট','Free limits of this section'],lim_per:['লিমিট কীভাবে গোনা হয়','How the limit counts'],lim_rpd:['দিনে কতগুলো request (খালি = সীমা নেই)','Requests a day (empty = no cap)'],
+lim_rpm:['মিনিটে কতগুলো request','Requests a minute'],lim_tpd:['দিনে কত টোকেন','Tokens a day'],lim_custom:['আপনার দেওয়া','set by you'],lim_today:['আজ','today'],
+pj_h:['প্রজেক্ট','Projects'],pj_help:['প্রতিটি API key একটা প্রজেক্টের — অর্থাৎ কার জন্য বা কোন কাজের জন্য। প্রজেক্টের key দিয়ে যত request হয়, সব এখানে গোনা হয়।','Every API key belongs to a project: who or what it is for. Every request made with the project\'s keys is counted here.'],
+pj_new:['নতুন প্রজেক্ট','New project'],pj_name:['প্রজেক্টের নাম','Project name'],pj_person:['কার জন্য (মানুষ বা প্রতিষ্ঠান)','For whom (person or company)'],pj_note:['নোট','Note'],
+pj_for:['জন্য','for'],pj_keys:['key','keys'],pj_today:['আজ','Today'],pj_week:['৭ দিন','7 days'],pj_month:['৩০ দিন','30 days'],pj_failed:['ব্যর্থ চেষ্টা','failed tries'],
+pj_oflimit:['আজকের মোট লিমিটের','of today\'s combined limit'],pj_detail:['বিস্তারিত','Details'],pj_newkey:['নতুন key','New key'],pj_none:['এখনো কোনো প্রজেক্ট নেই','No projects yet'],
+pj_none_t:['কাউকে key দেওয়ার আগে তার জন্য একটা প্রজেক্ট বানান — তাহলে কে কতটা ব্যবহার করছে দেখা যাবে।','Make a project before you give someone a key, so you can see how much each one uses.'],
+pj_unassigned:['কোনো প্রজেক্টে নেই','Not in a project'],pj_unassigned_t:['ওয়েব চ্যাট আর প্রজেক্ট ছাড়া পুরোনো key','Web chat and old keys without a project'],
+pj_del_t:['এই প্রজেক্ট মুছে যাবে, সাথে এর সব API key — সেগুলো সাথে সাথে কাজ করা বন্ধ করবে। ব্যবহারের হিসাব থেকে যাবে।','This project is deleted together with all its API keys — they stop working at once. Usage history stays.'],
+pj_req:['request','requests'],pj_tok:['টোকেন','tokens'],pj_in:['ইনপুট','input'],pj_out:['আউটপুট','output'],pj_avg:['গড় সময়','average time'],pj_cost:['খরচ','Cost'],pj_free:['$0 — সব ফ্রি সেকশন','$0 — free sections only'],
+pj_bysec:['সেকশন অনুযায়ী','By section'],pj_bymodel:['Model অনুযায়ী','By model'],pj_bykey:['API key অনুযায়ী','By API key'],pj_byday:['দিন অনুযায়ী','By day'],pj_fails:['ব্যর্থ চেষ্টা (hub নিজে অন্য key/model-এ আবার চেষ্টা করেছে)','Failed tries (the hub retried them on another key or model)'],
+pj_owner:['মালিক','owner'],pj_last:['শেষ ব্যবহার','last used'],
+tk_proj:['এই key কার জন্য? (প্রজেক্ট)','Who is this key for? (project)'],tk_pick:['— বেছে নিন —','— pick one —'],tk_newproj:['+ নতুন প্রজেক্ট…','+ New project…'],
+tk_need_proj:['key কার জন্য সেটা বেছে নিন (প্রজেক্ট)','Pick who this key is for (project)'],tk_secs:['এই key কোন সেকশন ব্যবহার করতে পারবে','Sections this key may use'],
+tk_allsec:['সব সেকশন (পরে যোগ হওয়াগুলোও)','All sections (also ones added later)'],tk_onlysec:['শুধু','only'],tk_need_sec:['অন্তত একটা সেকশন বেছে নিন','Pick at least one section'],tk_onlyg:['শুধু Google (Gemini)','Only Google (Gemini)'],
 sec_mon:['মনিটর','Monitor'],sec_man:['ম্যানেজ','Manage'],sec_use:['ব্যবহার','Use'],sec_logs:['লগ','Logs'],
-t_prov:['প্রোভাইডার','Providers'],
+t_prov:['সেকশন','Sections'],
 t_over_s:['প্রতিটি key ও model এখন কী অবস্থায় আছে','What every key and model is doing right now'],
 t_keys_s:['Gemini API key যোগ, বদল আর বন্ধ করুন','Add, replace and switch off Gemini API keys'],
-t_prov_s:['Gemini শেষ হলে hub এই ফ্রি প্রোভাইডারগুলো ব্যবহার করে','Free providers the hub moves to when Gemini runs out'],
+t_prov_s:['প্রতিটি ফ্রি AI প্রোভাইডারের জন্য একটা সেকশন — তার key এখানে রাখুন','One section per free AI provider — keep its keys here'],
 t_models_s:['কোন model চালু, তাদের মান আর দৈনিক limit','Which models are on, how good they are, and their daily limits'],
 t_users_s:['কে কতটা ব্যবহার করছে, আর তাদের limit','Who uses how much, and their limits'],
 t_chat_s:['যেকোনো model-এর সাথে কথা বলুন — ছবি, ভিডিও আর YouTube সহ','Talk to any model — with pictures, video and YouTube links'],
@@ -14,7 +51,7 @@ t_logs_s:['প্রতিটি request এক লাইনে','Every request,
 t_log_s:['Key, ইউজার আর limit-এর ঘটনা','Key, user and limit events'],
 t_wallet_s:['আজ আপনার কতটা বাকি আছে','What you have left today'],
 t_give_s:['নিজের key যোগ করুন — চাইলে অন্যদের সাথে শেয়ার করুন','Add your own keys — share them if you like'],
-pv_h:['ফ্রি AI প্রোভাইডার','Free AI providers'],
+pv_h:['সেকশন — প্রতিটি ফ্রি AI প্রোভাইডার','Sections — one per free AI provider'],
 pv_help:['শুধু সেই model রাখা হয়েছে যাদের মান hub-এর Gemini model-এর সমান বা বেশি (Artificial Analysis স্কোর)। প্রোভাইডারের key দিলেই তার model চালু হয়।','Only models scoring at least as high as the Gemini models the hub runs are listed (Artificial Analysis score). Add a provider key and its models switch on.'],
 pv_banner:['আগে Gemini। Gemini-র সব key শেষ হলে hub নিজে থেকেই এই প্রোভাইডারগুলোতে যায়। ভিডিও, অডিও আর PDF সবসময় Gemini-তে যায়; ছবি যায় শুধু ছবি-দেখা model-এ।','Gemini goes first. When every Gemini key is used up, the hub moves on to these providers by itself. Video, audio and PDF always go to Gemini; pictures only go to models that can see them.'],
 pv_ready:['চালু','Ready'],pv_needkey:['Key দরকার','Needs a key'],pv_keyless:['Key লাগে না','No key needed'],pv_off:['বন্ধ','Off'],
@@ -108,7 +145,7 @@ pw_h:['পাসওয়ার্ড বদলান','Change password'],pw_old
 checked:['যাচাই শেষ','Check finished'],err_net:['সার্ভারের সাথে যোগাযোগ হয়নি','Could not reach the server']
 };
 /* ---------- icons: one consistent line set instead of emoji ---------- */
-const ICO={layers:'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+const ICO={folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',gauge:'<path d="m12 14 4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/>',layers:'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
 video:'<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/>',clip:'<path d="M21 11.5 12.5 20a5 5 0 0 1-7-7L14 4.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7"/>',
 send:'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',dash:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
 key:'<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/>',
@@ -150,6 +187,7 @@ async function copy(txt){try{await navigator.clipboard.writeText(txt)}catch(e){c
 const dlg=$('#dlg');
 function modal(title,body,buttons,wide){dlg.className=wide?'wide':'';dlg.innerHTML=`<div class="dh">${title}</div><div class="db">${body}</div><div class="df">${buttons||''}</div>`;if(!dlg.open)dlg.showModal();const f=dlg.querySelector('input:not([type=checkbox]),select');if(f)f.focus()}
 function closeModal(){if(dlg.open)dlg.close()}
+setTimeout(()=>dlg.addEventListener('close',()=>{if(LATER)refresh()}),0);
 dlg.addEventListener('click',e=>{if(e.target===dlg)closeModal()});
 function setErr(m){let e=dlg.querySelector('.err');if(!e){e=document.createElement('div');e.className='err';dlg.querySelector('.db').appendChild(e)}e.textContent=m||''}
 const isAdmin=()=>ME&&ME.role==='admin';
@@ -161,9 +199,9 @@ function loginView(msg){$('#app').innerHTML=`<div class="auth"><div class="login
 $('#lu').focus();const go=async()=>{const b=$('#dologin');b.disabled=true;const r=await api('/api/login',{username:$('#lu').value,password:$('#lp').value});b.disabled=false;if(r.ok)await boot();else $('#lerr').textContent=r.d.error||''};
 $('#dologin').onclick=go;$('#lp').addEventListener('keydown',e=>{if(e.key==='Enter')go()})}
 /* ---------- shell ---------- */
-function tabs(){return isAdmin()?[['over','t_over','dash','mon'],['keys','t_keys','key','man'],['prov','t_prov','layers','man'],['models','t_models','cpu','man'],['users','t_users','users','man'],['chat','t_chat','chat','use'],['connect','t_connect','plug','use'],['reqlog','t_logs','list','logs'],['log','t_log','activity','logs']]
-:[['over','t_wallet','wallet','use'],['chat','t_chat','chat','use'],['connect','t_connect','plug','use'],['give','t_give','plusc','use']]}
-function navCount(id){if(!S||!S.admin)return '';const A=S.admin;if(id==='keys')return A.profiles.length;if(id==='prov'){const o=A.providers.filter(p=>p.id!=='gemini');return o.filter(p=>p.enabled&&p.ready).length+'/'+o.length}if(id==='users')return S.usage.length;return ''}
+function tabs(){return isAdmin()?[['over','t_over','dash','mon'],['keys','t_keys','key','man'],['prov','t_prov','layers','man'],['models','t_models','cpu','man'],['users','t_users','users','man'],['proj','t_proj','folder','use'],['connect','t_connect','plug','use'],['chat','t_chat','chat','use'],['reqlog','t_logs','list','logs'],['log','t_log','activity','logs']]
+:[['over','t_wallet','wallet','use'],['proj','t_proj','folder','use'],['connect','t_connect','plug','use'],['chat','t_chat','chat','use'],['give','t_give','plusc','use']]}
+function navCount(id){if(!S)return '';if(id==='proj')return (S.projects||[]).length;if(!S.admin)return '';const A=S.admin;if(id==='keys')return A.profiles.length;if(id==='prov'){const o=A.providers.filter(p=>p.id!=='gemini');return o.filter(p=>p.enabled&&p.ready).length+'/'+o.length}if(id==='users')return S.usage.length;return ''}
 function shell(){const T=tabs();if(!T.some(x=>x[0]===TAB))TAB=T[0][0];const cur=T.find(x=>x[0]===TAB);let sec='';
 const nav=T.map(x=>{const h=isAdmin()&&x[3]!==sec?`<div class="sect">${t('sec_'+x[3])}</div>`:'';sec=x[3];const c=navCount(x[0]);
 return h+`<button data-tab="${x[0]}" class="${TAB===x[0]?'on':''}" ${TAB===x[0]?'aria-current="page"':''}><span class="i">${I(x[2])}</span>${t(x[1])}${c!==''?`<span class="cnt">${c}</span>`:''}</button>`}).join('');
@@ -173,7 +211,7 @@ $('#app').innerHTML=`<div class="layout"><aside class="side"><div class="brand">
 <div class="content"><div class="ptitle"><div><h2>${t(cur[1])}</h2><div class="sub">${t(cur[1]+'_s')}</div></div></div><main id="main"></main></div></div>`;draw(true)}
 function draw(force){if(!S||!ME||!$('#main'))return;const d=document.querySelector('.dot');if(d){d.classList.toggle('off',DOWN);$('#livetx').textContent=DOWN?t('down'):t('live')}
 if(TAB==='chat'&&!force)return; // never wipe the chat while someone is typing
-const f={prov:provTab,reqlog:reqLogTab,over:isAdmin()?overAdmin:walletTab,keys:keysTab,users:usersTab,chat:chatTab,connect:connectTab,models:modelsTab,log:logTab,give:giveTab}[TAB];const fe=document.activeElement,fid=fe&&fe.id&&$('#main').contains(fe)?fe.id:null,sel=fid&&fe.selectionStart!=null?[fe.selectionStart,fe.selectionEnd]:null;
+const f={proj:projTab,prov:provTab,reqlog:reqLogTab,over:isAdmin()?overAdmin:walletTab,keys:keysTab,users:usersTab,chat:chatTab,connect:connectTab,models:modelsTab,log:logTab,give:giveTab}[TAB];const fe=document.activeElement,fid=fe&&fe.id&&$('#main').contains(fe)?fe.id:null,sel=fid&&fe.selectionStart!=null?[fe.selectionStart,fe.selectionEnd]:null;
 $('#main').innerHTML=force?`<div class="page">${f()}</div>`:f();if(TAB==='chat')chatAfter();
 if(force)countUp();if(fid){const x=document.getElementById(fid);if(x){x.focus();if(sel)try{x.setSelectionRange(...sel)}catch{}}}} // a refresh never steals the cursor
 /* ---------- admin overview ---------- */
@@ -222,13 +260,13 @@ let ready=0,inuse=0;for(const id of ids){const cs=mods.map(m=>(A.status[m.name]|
 const today=S.usage.reduce((a,u)=>a+u.today_requests+u.today_own,0);
 const st=`<div class="grid stats"><div class="card stat ac"><div class="ic">${I('key')}</div><div><div class="n">${ids.length}</div><div class="l">${t('s_keys')}</div></div></div><div class="card stat ok"><div class="ic">${I('check')}</div><div><div class="n">${ready}</div><div class="l">${t('s_ready')}</div></div></div><div class="card stat inu"><div class="ic">${I('bolt')}</div><div><div class="n">${inuse}</div><div class="l">${t('s_use')}</div></div></div><div class="card stat wait"><div class="ic">${I('trend')}</div><div><div class="n">${num(today)}</div><div class="l">${t('s_req')}</div></div></div></div>`;
 const ks=keyStatusCard(A,mods);
-if(!ids.length)return st+`<div class="card empty"><div class="big">${I('key')}</div><h3>${t('e_title')}</h3><p>${t('e_text')}</p><button class="btn" data-a="add">${t('add')}</button></div>`;
+if(!ids.length)return st+capCard()+`<div class="card empty"><div class="big">${I('key')}</div><h3>${t('e_title')}</h3><p>${t('e_text')}</p><button class="btn" data-a="add">${t('add')}</button></div>`;
 const head=`<tr><th>Key</th>${mods.map(m=>`<th>${esc(m.name)}<div class="small mu" style="font-weight:400">${m.kind==='tts'?'voice':m.kind==='embed'?'embed':'text'} · ${m.rpd?t('u_lim')+' '+num(m.rpd)+t('u_perday'):t('u_limunk')}</div></th>`).join('')}</tr>`;
 const rows=A.profiles.map(k=>`<tr><td class="key"><b>${esc(k.label||'—')} ${k.owner?`<span class="pill ${k.shared?'ac':'off'}">${esc(k.owner)} · ${k.shared?t('shared'):t('private')}</span>`:''}</b><span class="who">${k.gmail?esc(k.gmail)+' · ':''}…${esc(k.tail)}</span><div class="kstat">${t('u_today')} <strong>${num(k.today||0)}</strong>${keyLeft(k.id,mods,A)}</div></td>${mods.map(m=>{const r=(A.status[m.name]||[]).find(x=>x.key_id===k.id);return `<td>${r?cell(r):''}</td>`}).join('')}</tr>`).join('');
 const nx=`<tr class="next"><td><b>${t('nextup')}</b></td>${mods.map(m=>{const r=(A.status[m.name]||[]).find(x=>x.state==='available'&&x.position===1);return `<td>${r?esc((r.label||'—')+' …'+r.tail):'<span class="mu">—</span>'}</td>`}).join('')}</tr>`;
 const grid=SHOWGRID?`<div class="scroll" style="margin-top:10px"><table>${head}${rows}${nx}</table></div>
 <div class="legend"><span><span class="pill ok">Ready</span> ${t('lg_ready')}</span><span><span class="pill use">${t('inuse')}</span> ${t('lg_use')}</span><span><span class="pill wait">${t('usedup')}</span> ${t('lg_wait')}</span></div>`:'';
-return st+modelSummaryCard(A,mods)+provSummaryCard(A)+ks+(SHOWGRID?`<div class="card"><div class="h"><b>${t('grid')}</b>${TIP('grid_help')}<span class="sp"></span><button class="btn ghost sm" data-a="grid">${t('g_hide')}</button></div>${grid}</div>`:`<button class="linkbtn" data-a="grid">${t('g_show')}</button>`)}
+return st+capCard()+modelSummaryCard(A,mods)+ks+(SHOWGRID?`<div class="card"><div class="h"><b>${t('grid')}</b>${TIP('grid_help')}<span class="sp"></span><button class="btn ghost sm" data-a="grid">${t('g_hide')}</button></div>${grid}</div>`:`<button class="linkbtn" data-a="grid">${t('g_show')}</button>`)}
 /* ---------- wallet (user) ---------- */
 function walletCard(){const W=S.wallet,unl=W.pool_limit===null,pct=unl||!W.pool_limit?0:Math.min(100,W.pool_used/W.pool_limit*100);
 return `<div class="card wallet"><div class="mu small">${t('w_left')}</div><div class="big">${unl?t('w_unl'):num(W.pool_left)}</div>${unl?'':`<div class="mu small" style="margin:6px 0 8px">${num(W.pool_used)} / ${num(W.pool_limit)} ${t('requests')}</div><div class="bar"><i style="width:${pct}%"></i></div>`}
@@ -259,7 +297,7 @@ function tkPills(k){const exp=k.expires_at&&new Date(k.expires_at)<new Date();re
 function tkSummary(k){const p=[];p.push(`${t('tk_today')} ${num(k.today||0)}${k.daily_limit?' / '+num(k.daily_limit):''}`);if(k.rpm_limit)p.push(k.rpm_limit+'/min');if(k.kinds)p.push(k.kinds.split(',').map(x=>t('tk_k_'+x)).join('+'));if(k.max_output)p.push('≤'+num(k.max_output)+' tok');if(k.allowed_ips)p.push('IP lock');if(k.guard_ips)p.push(`${k.ips_today||0}/${k.guard_ips} ${t('tk_ipsn')}`);if(k.expires_at)p.push(t('tk_until')+' '+new Date(k.expires_at).toLocaleDateString());return ' · '+p.map(esc).join(' · ')}
 function tkForm(k){k=k||{};const kd=(k.kinds||'').split(',');const v=(x)=>x?x:'';const days=k.expires_at?Math.max(1,Math.ceil((new Date(k.expires_at)-Date.now())/864e5)):'';
 return `<label class="f">${t('tk_name')}</label><input id="tN" autocomplete="off" placeholder="website-chatbot" value="${esc(k.name||'')}">
-<div class="hint" style="margin:12px 0 4px"><b>${t('tk_rules_h')}</b> <button class="btn ghost sm" type="button" data-a="tkpreset">${t('tk_preset')}</button></div>
+${tkProjFields(k)}<div class="hint" style="margin:14px 0 4px"><b>${t('tk_rules_h')}</b> <button class="btn ghost sm" type="button" data-a="tkpreset">${t('tk_preset')}</button></div>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 12px">
 <div><label class="f">${t('tk_dl')}</label><input id="tD" type="number" min="0" value="${v(k.daily_limit)}" placeholder="0"></div>
 <div><label class="f">${t('tk_rpm')}</label><input id="tR" type="number" min="0" value="${v(k.rpm_limit)}" placeholder="0"></div>
@@ -268,8 +306,8 @@ return `<label class="f">${t('tk_name')}</label><input id="tN" autocomplete="off
 <label class="f" style="margin-top:8px">${t('tk_kinds')}</label><div style="display:flex;gap:14px;flex-wrap:wrap">${['text','tts','embed'].map(x=>`<label class="chk"><input type="checkbox" class="tK" value="${x}" ${kd.includes(x)?'checked':''}> ${t('tk_k_'+x)}</label>`).join('')}</div>
 <label class="f" style="margin-top:8px">${t('tk_ips')} ${TIP('tk_noip_hint')}</label><input id="tI" autocomplete="off" placeholder="203.0.113.7" value="${esc(k.allowed_ips||'')}">
 <label class="f" style="margin-top:8px">${t('tk_guard')}</label><input id="tG" type="number" min="0" value="${v(k.guard_ips)}" placeholder="0">`}
-function tkData(){return{name:$('#tN').value,daily_limit:$('#tD').value,rpm_limit:$('#tR').value,max_output:$('#tO').value,expires_days:$('#tE').value||0,kinds:[...document.querySelectorAll('.tK:checked')].map(x=>x.value),allowed_ips:$('#tI').value,guard_ips:$('#tG').value}}
-function connectTab(){const T=isAdmin()?S.admin.tokens:S.tokens;const list=T.length?T.map(k=>`<div class="kc"><div class="av">${I('bot')}</div><div class="info"><b>${esc(k.name)} ${k.username&&isAdmin()?`<span class="pill ac">${esc(k.username)}</span>`:''}</b>${tkPills(k)}</b><span class="who"><span class="mono">hub_…${esc(k.tail)}</span> · ${t('tk_seen')}: ${k.last_used_at?ago(k.last_used_at):t('never')}${tkSummary(k)}</span>${k.paused_reason?`<span class="who" style="color:var(--bad)">${I('alert')} ${esc(k.paused_reason)}</span>`:''}</div><div class="acts"><button class="btn ghost sm" data-a="tkrules" data-id="${k.id}">${I('shield')}${t('tk_rules')}</button> ${k.enabled?`<button class="btn ghost sm" data-a="tkpause" data-id="${k.id}">${t('tk_pause')}</button>`:`<button class="btn ghost sm" data-a="tkresume" data-id="${k.id}">${t('tk_resume')}</button>`} <button class="btn ghost sm" data-a="tkrotate" data-id="${k.id}">${I('refresh')}${t('tk_rotate')}</button> <button class="btn ghost sm d" data-a="deltk" data-id="${k.id}">${t('del')}</button></div></div>`).join(''):`<div class="empty" style="padding:20px"><div class="big">${I('bot')}</div><h3>${t('tk_none')}</h3></div>`;
+function tkData(){return{...tkProjData(),name:$('#tN').value,daily_limit:$('#tD').value,rpm_limit:$('#tR').value,max_output:$('#tO').value,expires_days:$('#tE').value||0,kinds:[...document.querySelectorAll('.tK:checked')].map(x=>x.value),allowed_ips:$('#tI').value,guard_ips:$('#tG').value}}
+function connectTab(){const T=[...(isAdmin()?S.admin.tokens:S.tokens)].sort((a,b)=>projName(a.project_id).localeCompare(projName(b.project_id))||a.id-b.id);const list=T.length?T.map(k=>`<div class="kc"><div class="av">${I('bot')}</div><div class="info"><b>${esc(k.name)} ${k.username&&isAdmin()?`<span class="pill ac">${esc(k.username)}</span>`:''}${tkPills(k)}</b>${tkProj(k)}<span class="who"><span class="mono">hub_…${esc(k.tail)}</span> · ${t('tk_seen')}: ${k.last_used_at?ago(k.last_used_at):t('never')}${tkSummary(k)}</span>${k.paused_reason?`<span class="who" style="color:var(--bad)">${I('alert')} ${esc(k.paused_reason)}</span>`:''}</div><div class="acts"><button class="btn ghost sm" data-a="tkrules" data-id="${k.id}">${I('shield')}${t('tk_rules')}</button> ${k.enabled?`<button class="btn ghost sm" data-a="tkpause" data-id="${k.id}">${t('tk_pause')}</button>`:`<button class="btn ghost sm" data-a="tkresume" data-id="${k.id}">${t('tk_resume')}</button>`} <button class="btn ghost sm" data-a="tkrotate" data-id="${k.id}">${I('refresh')}${t('tk_rotate')}</button> <button class="btn ghost sm d" data-a="deltk" data-id="${k.id}">${t('del')}</button></div></div>`).join(''):`<div class="empty" style="padding:20px"><div class="big">${I('bot')}</div><h3>${t('tk_none')}</h3></div>`;
 const S2=[['tools',t('cn_tools')],['openai','OpenAI SDK / CLI'],['gemini','Gemini SDK / CLI'],['curl','curl'],['agent',t('cn_agent')]];
 return `<div class="card"><div class="h"><b>${t('tk_h')} (${T.length})</b>${TIP('tk_help')}<span class="sp"></span><button class="btn" data-a="addtk">${t('tk_add')}</button></div>${list}</div>
 <div class="card" style="margin-top:14px"><div class="h"><b>${t('cn_h')}</b>${TIP('cn_help')}</div><div class="seg">${S2.map(x=>`<button data-snip="${x[0]}" class="${SNIP===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>
@@ -300,6 +338,103 @@ if(kind==='gemini')return `# Gemini CLI / Google's SDK, pointed at the hub\nexpo
 if(kind==='curl')return `curl ${B}/v1/generate \\\n  -H "Authorization: Bearer ${tok}" -H "Content-Type: application/json" \\\n  -d '{"models": ["${m}"], "body": {"contents": [{"parts": [{"text": "Hello"}]}]}}'\n\n# voiceover (text to speech) -> WAV file:\ncurl ${B}/v1/audio/speech -H "Authorization: Bearer ${tok}" -H "Content-Type: application/json" \\\n  -d '{"input": "আজকের খবর", "voice": "Kore"}' -o voice.wav\n\n# what works right now + your wallet:\ncurl ${B}/v1/status -H "Authorization: Bearer ${tok}"`;
 return `Use my Gemini Key Hub for any Gemini / LLM calls.\nFirst read the guide: ${B}/v1/help\nMy hub API key is in the environment variable HUB_API_KEY (never print it).\nBefore a task, call ${B}/v1/status to see which models work right now;\nif a call returns 503, switch to one of the "alternatives" it lists.`}
 /* ---------- models (admin) ---------- */
+/* ---------- what each free plan gives, and how many keys a target needs ---------- */
+let PVV='mine';const PL={d:1000,m:'',kind:'text'};
+const nK=n=>num(n)+' '+(n===1&&LANG!=='bn'?'key':t('pj_keys'));
+const kindName=k=>t(k==='tts'?'cap_voice':k==='embed'?'cap_embed':'cap_text');
+function planRows(){const C=S.capacity,D=Math.max(1,+PL.d||1),M=+PL.m||0,K=PL.kind,rows=[];
+const need=(rpd,rpm)=>{let n=rpd?Math.ceil(D/rpd):rpm?1:null;if(M&&rpm)n=Math.max(n||1,Math.ceil(M/rpm));return n};
+for(const x of C.sections){if(!x.enabled&&!x.keys)continue;
+ if(x.per==='key'){if(K!=='text'||!x.models.some(m=>m.kind==='text'))continue;
+  if(!x.rpd&&!x.rpm)continue;rows.push({x,label:t('fr_allm'),rpd:x.rpd,rpm:x.rpm,need:x.keyless?null:need(x.rpd,x.rpm),fixed:x.keyless})}
+ else for(const m of x.models.filter(m=>m.kind===K)){if(!m.rpd&&!m.rpm)continue;rows.push({x,label:m.label,rpd:m.rpd,rpm:m.rpm,need:x.keyless?null:need(m.rpd,m.rpm),fixed:x.keyless,est:m.estimated})}}
+return rows.sort((a,b)=>(b.x.id==='gemini')-(a.x.id==='gemini')||(a.fixed-b.fixed)||((a.need??1e9)-(b.need??1e9)))}
+function planHTML(){const C=S.capacity,D=Math.max(1,+PL.d||1),K=PL.kind,rows=planRows(),T=C.total[K]||{limit:0};
+const GS=C.sections.find(x=>x.id==='gemini')||{models:[],keys:0},gm=GS.models.filter(m=>m.kind===K&&m.rpd),gk=GS.keys;
+const gDay=gm.reduce((a,m)=>a+m.rpd,0),gMin=gm.reduce((a,m)=>a+(m.rpm||0),0),M=+PL.m||0;
+let gNeed=gDay?Math.ceil(D/gDay):null;if(gNeed&&M&&gMin)gNeed=Math.max(gNeed,Math.ceil(M/gMin));
+const best=rows.filter(r=>r.x.id==='gemini'&&r.need).sort((a,b)=>a.need-b.need)[0];
+const head=gNeed?`<div class="plhead"><div class="mu small">${t('pl_google')} — ${t('pl_gall')}</div><div class="capbig">${num(gNeed)}<span> ${t('pl_proj')}</span></div><div class="mu small">${t('pl_one')}: <b>${num(gDay)}</b> ${t('lim_day')}${gMin?' · '+num(gMin)+' '+t('lim_min'):''} · ${t('fr_have')} ${nK(gk)}${gNeed>gk?` · ${t('pl_add')}: <b>${num(gNeed-gk)}</b>`:` · <b style="color:var(--ok)">${t('pl_ok')}</b>`}</div>${best?`<div class="mu small" style="margin-top:4px">${t('pl_only')} ${esc(best.label)}: ${num(best.need)} ${t('pl_proj')}</div>`:''}</div>`:'';
+const all=`<div class="plhead"><div class="mu small">${t('pl_all')}</div><div class="capbig">${T.limit?num(T.limit):'—'}<span> ${t('pj_req')}</span></div><div class="mu small">${T.limit>=D?`<b style="color:var(--ok)">${t('pl_cov')}</b>`:`${t('pl_short')} <b>${num(D-(T.limit||0))}</b>`}${T.rpm_uncapped?` · + ${num(T.rpm_uncapped)} ${t('cap_rpm2')}`:''}</div></div>`;
+const tr=rows.map(r=>{const have=r.x.keys,add=r.need!=null?Math.max(0,r.need-have):0;return `<tr class="${r.x.id==='gemini'?'gem':''}"><td><b>${esc(r.x.name)}</b></td><td>${esc(r.label)}</td><td>${r.rpd?num(r.rpd):`<span class="mu">${t('pl_nodaily')}</span>`}</td><td>${r.rpm?num(r.rpm):'—'}</td>
+<td>${r.fixed?`<span class="mu">${t('pl_fixed')}</span>`:r.need!=null?`<b>${num(r.need)}</b>`:'—'}</td><td>${r.fixed?'—':num(have)}</td>
+<td>${r.fixed||r.need==null?'—':add?`<a class="btn sec sm" href="${esc(safeUrl(r.x.signup)||'#')}" target="_blank" rel="noopener noreferrer">+${num(add)} ${I('ext')}</a>`:`<span class="pill ok">${t('pl_ok')}</span>`}</td></tr>`}).join('');
+return `<div class="plheads">${head}${all}</div><div class="scroll" style="margin-top:12px"><table><tr><th>${t('pl_sec')}</th><th>${t('fr_model')}</th><th>${t('fr_day')} (1 key)</th><th>${t('fr_min')} (1 key)</th><th>${t('pl_need')}</th><th>${t('fr_have')}</th><th>${t('pl_add')}</th></tr>${tr}</table></div><p class="note" style="margin-top:10px">${I('info')} ${t('pl_note')}</p>`}
+function freeCard(x){const F=x.free||{},P=(S.admin.providers||[]).find(p=>p.id===x.id)||{};
+const st=!x.enabled?`<span class="pill off">${t('off')}</span>`:x.ready?`<span class="pill ok">${t('pv_ready')}</span>`:x.keyless?`<span class="pill ok">${t('pv_keyless')}</span>`:`<span class="pill wait">${t('pv_needkey')}</span>`;
+const ko={text:0,tts:1,embed:2},ms=[...x.models].sort((a,b)=>(ko[a.kind]??3)-(ko[b.kind]??3)||(b.rpd||0)-(a.rpd||0));
+const tab=x.per==='key'?`<div class="plim">${I('gauge')}<div>${esc(limText(x))}</div></div><div class="pm">${ms.map(m=>`<span class="pmc">${esc(m.label)}</span>`).join('')}</div>`
+:`<div class="scroll"><table><tr><th>${t('fr_model')}</th><th>${t('fr_day')}</th><th>${t('fr_min')}</th><th>${t('fr_src')}</th></tr>${ms.map(m=>`<tr><td>${esc(m.label)}${m.kind!=='text'?` <span class="pill">${kindName(m.kind)}</span>`:''}</td><td>${m.rpd?num(m.rpd):'—'}</td><td>${m.rpm?num(m.rpm):'—'}</td><td class="mu small">${!m.rpd&&!m.rpm?t('fr_nofree'):x.id==='gemini'?`<span class="pill ${m.estimated?'':'ok'}">${t(m.estimated?'fr_pub':'fr_rep')}</span>`:t(x.custom_limits?'lim_custom':'fr_set')}</td></tr>`).join('')}</table></div>`;
+const K=x.kinds.text||{};
+const line=(ic,l,v)=>v?`<div class="frow">${I(ic)}<div><div class="mu small">${l}</div><div>${esc(v)}</div></div></div>`:'';
+return `<div class="prov${x.id==='gemini'?' wide':''}" id="fr-${esc(x.id)}"><div class="ph"><div class="pav" style="background:${x.id==='gemini'?'linear-gradient(135deg,var(--ac),var(--ac2))':`hsl(${HUE(x.id)} 55% 45%)`}">${esc((x.name||'?')[0])}</div><div style="min-width:0;flex:1"><b>${esc(x.name)}</b> ${st}<span class="who">${x.keyless?t('pv_keyless'):t('fr_have')+' '+nK(x.keys)}${x.ready?` · ${t('fr_now')}: ${K.limit?num(K.used)+' / '+num(K.limit):num(K.used_all||0)+' '+t('cap_usedtoday')}`:''}</span></div></div>
+${line('check',t('fr_needs'),F.needs)}${line('bolt',t('fr_gives'),F.gives)}${tab}${line('layers',t('fr_scale'),F.scale)}${F.warn?`<div class="banner warn small" style="margin:0">${I('alert')}<div>${esc(F.warn)}</div></div>`:''}
+<div class="pf">${x.signup&&safeUrl(x.signup)?`<a class="btn sec sm" href="${esc(safeUrl(x.signup))}" target="_blank" rel="noopener noreferrer">${I('ext')}${t('fr_get')}</a>`:''}${x.keyless?'':x.id==='gemini'?`<button class="btn sm" data-tab="keys">${I('plus')}${t('pv_addkey')}</button>`:`<button class="btn sm" data-a="pvadd" data-p="${esc(x.id)}">${I('plus')}${t('pv_addkey')}</button>`}</div></div>`}
+function freeView(){const C=S.capacity;if(!C)return '';
+return `<div class="card"><div class="h"><b>${t('pl_h')}</b>${TIP('pl_help')}</div><div class="plin"><div><label class="f">${t('pl_day')}</label><input id="plD" type="number" min="1" value="${esc(PL.d)}"></div><div><label class="f">${t('pl_min')}</label><input id="plM" type="number" min="0" value="${esc(PL.m)}" placeholder="—"></div><div><label class="f">${t('pl_kind')}</label><select id="plK">${['text','tts','embed'].map(k=>`<option value="${k}" ${PL.kind===k?'selected':''}>${kindName(k)}</option>`).join('')}</select></div></div><div id="plan">${planHTML()}</div></div>
+<div class="pgrid" style="margin-top:16px">${C.sections.filter(x=>x.free||x.keys).map(freeCard).join('')}</div>`}
+document.addEventListener('input',e=>{const id=e.target.id;if(id==='plD'||id==='plM'||id==='plK'){PL[id==='plD'?'d':id==='plM'?'m':'kind']=e.target.value;const el=$('#plan');if(el)el.innerHTML=planHTML()}});
+document.addEventListener('change',e=>{if(e.target.id==='plK'){PL.kind=e.target.value;const el=$('#plan');if(el)el.innerHTML=planHTML()}});
+/* ---------- combined limit (admin) ---------- */
+const secRpm=x=>x.per==='key'?(x.rpm?x.rpm*x.keys:0):x.models.filter(m=>m.kind==='text').reduce((a,m)=>a+(m.rpm_total||0),0);
+function limText(x){if(!x)return '';if(x.id==='gemini')return t('lim_gem');const p=[];if(x.rpd)p.push(num(x.rpd)+' '+t('lim_day'));if(x.rpm)p.push(num(x.rpm)+' '+t('lim_min'));if(x.tpd)p.push(num(x.tpd)+' '+t('lim_tok'));
+return (p.length?p.join(' · ')+' — '+t(x.per==='key'?'lim_key':'lim_model'):t('lim_none'))+(x.custom_limits?' ('+t('lim_custom')+')':'')}
+function limLine(id){const x=S.capacity&&S.capacity.sections.find(c=>c.id===id);if(!x)return '';const K=x.kinds.text||{};
+const today=K.limit?`<b>${num(K.used)}</b> / ${num(K.limit)} ${t('lim_today')}`:`<b>${num(K.used_all||0)}</b> ${t('cap_usedtoday')}`;
+return `<div class="plim">${I('gauge')}<div><div>${esc(limText(x))}</div><div class="mu small">${x.ready?today:''}</div></div><span class="sp"></span>${x.free?`<button class="btn ghost sm" data-a="pvfree" data-p="${esc(id)}">${t('fr_btn')}</button>`:''}${id==='gemini'?'':`<button class="btn ghost sm" data-a="pvlim" data-p="${esc(id)}">${t('lim_edit')}</button>`}</div>`}
+function capCard(){const C=S.capacity;if(!C)return '';const T=C.total.text||{limit:0,used:0,left:0,used_all:0,rpm_uncapped:0,unknown:0,tokens_limit:0};
+const pct=T.limit?Math.min(100,T.used/T.limit*100):0;
+const tile=(k,ic,l)=>{const K=C.total[k];if(!K||(!K.limit&&!K.used_all))return '';return `<div class="ctile"><div class="mu small">${I(ic)} ${l}</div><div class="cbig">${K.limit?num(K.left):'—'}<span class="mu small"> / ${K.limit?num(K.limit):t('unknown')}</span></div><div class="mu small">${num(K.used_all)} ${t('cap_usedtoday')}</div></div>`};
+const rows=C.sections.filter(x=>x.enabled).sort((a,b)=>b.ready-a.ready||((b.kinds.text||{}).limit||0)-((a.kinds.text||{}).limit||0)).map(x=>{const K=x.kinds.text||{limit:0,used:0,left:0,used_all:0},rpm=secRpm(x);
+return `<tr class="${x.ready?'':'dim'}"><td><b>${esc(x.name)}</b><div class="who">${x.ready?(x.keyless?t('pv_keyless'):nK(x.keys)):t('pv_needkey')}</div></td>
+<td>${!x.ready?'—':K.limit?num(K.limit):rpm?`<span class="mu">${t('cap_nocap')}</span>`:`<span class="mu">${t('unknown')}</span>`}</td><td>${x.ready?num(K.used_all||0):'—'}</td>
+<td style="min-width:120px">${x.ready&&K.limit?`<b>${num(K.left)}</b><div class="bar ${K.used/K.limit>=.85?'hot':''}" style="margin-top:5px"><i style="width:${Math.min(100,K.used/K.limit*100)}%"></i></div>`:'—'}</td>
+<td>${x.ready&&rpm?num(rpm):'—'}</td><td class="mu small">${x.ready?clock(new Date(x.resets_at).getTime()/1000):''}</td></tr>`}).join('');
+return `<div class="card capc"><div class="h"><b>${t('cap_h')}</b>${TIP('cap_help')}<span class="sp"></span><button class="btn sec sm" data-tab="prov">${I('layers')}${t('t_prov')}</button></div>
+<div class="caphead"><div><div class="capbig">${num(T.left)}<span> ${t('cap_left')}</span></div><div class="mu">${t('cap_of')} <b>${num(T.limit)}</b> ${t('cap_req')} · ${num(T.used_all)} ${t('cap_usedtoday')}</div>
+<div class="bar ${pct>=85?'hot':''}" style="margin:10px 0 8px;height:8px"><i style="width:${pct}%"></i></div>
+<div class="mu small">${T.rpm_uncapped?`${t('cap_rpm')} <b>${num(T.rpm_uncapped)}</b> ${t('cap_rpm2')}`:''}${T.tokens_limit?` · ${t('cap_tok')}: ${num(T.tokens_limit)} ${t('lim_tok')}`:''}${T.unknown?` · ${T.unknown} ${t('cap_unk')}`:''}</div></div>
+<div class="ctiles">${tile('tts','voice',t('cap_voice'))}${tile('embed','embed',t('cap_embed'))}</div></div>
+<div class="scroll" style="margin-top:14px"><table><tr><th>${t('cap_sec')}</th><th>${t('cap_daily')}</th><th>${t('cap_used')}</th><th>${t('cap_leftc')}</th><th>${t('cap_min')}</th><th>${t('cap_reset')}</th></tr>${rows}</table></div></div>`}
+/* ---------- projects ---------- */
+let TKPROJ=null;
+const projName=id=>((S.projects||[]).find(p=>p.id===id)||{}).name||'';
+function projTab(){const P=S.projects||[],lim=S.capacity&&S.capacity.total.text&&S.capacity.total.text.limit,U=S.unassigned||{};
+const share=n=>lim&&n?` · ${(n/lim*100).toFixed(n/lim<.01?2:1)}% ${t('pj_oflimit')}`:'';
+const stat=(l,n,tk)=>`<div><span class="mu small">${l}</span><b>${num(n)}</b><span class="mu small"> ${t('pj_req')}${tk!=null?' · '+num(tk)+' '+t('pj_tok'):''}</span></div>`;
+const card=p=>`<div class="pcard"><div class="ph"><div class="pav" style="background:hsl(${HUE(p.name)} 55% 45%)">${esc(p.name[0].toUpperCase())}</div><div style="min-width:0;flex:1"><b>${esc(p.name)}</b>${p.person?` <span class="pill ac">${t('pj_for')} ${esc(p.person)}</span>`:''}${isAdmin()&&p.user_id!==ME.id?` <span class="pill off">${t('pj_owner')} ${esc(p.owner)}</span>`:''}<span class="who">${nK(p.keys)} · ${t('pj_last')}: ${p.last_used?ago(p.last_used):t('never')}</span></div></div>
+${p.note?`<p class="note">${esc(p.note)}</p>`:''}<div class="pstat">${stat(t('pj_today'),p.today,p.today_tokens)}${stat(t('pj_week'),p.week)}${stat(t('pj_month'),p.month,p.month_tokens)}</div>
+<div class="mu small">${p.month_failed?`${num(p.month_failed)} ${t('pj_failed')} (30d)`:''}${share(p.today)}</div>
+<div class="pf"><button class="btn sm" data-a="pjdetail" data-id="${p.id}">${I('trend')}${t('pj_detail')}</button><button class="btn sec sm" data-a="pjkey" data-id="${p.id}">${I('plus')}${t('pj_newkey')}</button><span class="sp"></span><button class="btn ghost sm" data-a="pjedit" data-id="${p.id}">${t('edit')}</button><button class="btn ghost sm d" data-a="pjdel" data-id="${p.id}">${t('del')}</button></div></div>`;
+const un=U.month?`<div class="pcard dimc"><div class="ph"><div class="pav" style="background:var(--off)">?</div><div style="flex:1"><b>${t('pj_unassigned')}</b><span class="who">${t('pj_unassigned_t')}</span></div></div><div class="pstat">${stat(t('pj_today'),U.today)}${stat(t('pj_month'),U.month,U.month_tokens)}</div></div>`:'';
+const head=`<div class="card" style="padding:14px 18px;margin-bottom:16px"><div class="h" style="margin:0"><b>${t('pj_h')} (${P.length})</b>${TIP('pj_help')}<span class="sp"></span><button class="btn" data-a="pjnew">${I('plus')}${t('pj_new')}</button></div></div>`;
+if(!P.length)return head+`<div class="card empty"><div class="big">${I('folder')}</div><h3>${t('pj_none')}</h3><p>${t('pj_none_t')}</p><button class="btn" data-a="pjnew">${t('pj_new')}</button></div>`+(un?`<div class="pgrid" style="margin-top:16px">${un}</div>`:'');
+return head+`<div class="pgrid">${P.map(card).join('')}${un}</div>`}
+function projForm(p){p=p||{};return `<label class="f">${t('pj_name')}</label><input id="jN" value="${esc(p.name||'')}" autocomplete="off" placeholder="Rahim website"><label class="f">${t('pj_person')}</label><input id="jP" value="${esc(p.person||'')}" autocomplete="off" placeholder="Rahim"><label class="f">${t('pj_note')}</label><input id="jT" value="${esc(p.note||'')}" autocomplete="off">`}
+function rowsBar(list,label,max){max=max||Math.max(1,...list.map(r=>r.requests));return list.length?list.map(r=>`<div class="brow"><div class="bl">${label(r)}</div><div class="bb"><i style="width:${Math.max(2,r.requests/max*100)}%"></i></div><div class="bn"><b>${num(r.requests)}</b> <span class="mu small">· ${num(r.tokens)} ${t('pj_tok')}</span></div></div>`).join(''):'<span class="mu">—</span>'}
+function projDetail(d){const s=d.summary,p=(S.projects||[]).find(x=>x.id===d.project.id)||{},lim=S.capacity&&S.capacity.total.text&&S.capacity.total.text.limit;
+const tile=(l,v,sub)=>`<div class="ctile"><div class="mu small">${l}</div><div class="cbig">${v}</div><div class="mu small">${sub||''}</div></div>`;
+const secs=k=>k.providers?k.providers.split(',').map(x=>pName(x)).join(' + '):t('tk_allsec');
+const days=[7,30,90].map(n=>`<button data-a="pjdays" data-id="${d.project.id}" data-d="${n}" class="${d.days===n?'on':''}">${n} ${LANG==='bn'?'দিন':'days'}</button>`).join('');
+return `<div class="h" style="display:flex;align-items:center;gap:8px;margin:6px 0 12px">${d.project.person?`<span class="pill ac">${t('pj_for')} ${esc(d.project.person)}</span>`:''}${d.project.note?`<span class="mu small">${esc(d.project.note)}</span>`:''}<span class="sp" style="flex:1"></span><div class="seg">${days}</div></div>
+<div class="ctiles wide">${tile(t('pj_req'),num(s.requests),`${t('pj_today')}: ${num(p.today||0)}${lim&&p.today?' · '+(p.today/lim*100).toFixed(1)+'% '+t('pj_oflimit'):''}`)}${tile(t('pj_tok'),num(s.tokens),`${num(s.prompt_tokens)} ${t('pj_in')} · ${num(s.output_tokens)} ${t('pj_out')}`)}${tile(t('pj_failed'),num(s.failed),'')}${tile(t('pj_avg'),(s.avg_ms/1000).toFixed(1)+'s','')}${tile(t('pj_cost'),'$0',t('pj_free'))}</div>
+<div class="dgrid"><div><div class="dh2">${t('pj_bysec')}</div>${rowsBar(d.by_section,r=>esc(r.name))}</div><div><div class="dh2">${t('pj_bymodel')}</div>${rowsBar(d.by_model,r=>`<span class="mono">${esc(r.model)}</span>`)}</div></div>
+<div class="dh2">${t('pj_bykey')}</div>${d.by_key.length?d.by_key.map(k=>`<div class="log"><span class="ic">${I('bot')}</span><div><b>${esc(k.name)}</b> <span class="mono mu">hub_…${esc(k.tail)}</span><div class="mu small">${esc(secs(k))} · ${t('pj_last')}: ${k.last_used?ago(k.last_used):t('never')}</div></div><span class="tm">${num(k.requests)} ${t('pj_req')} · ${num(k.tokens)} ${t('pj_tok')}</span></div>`).join(''):'<span class="mu">—</span>'}
+<div class="dh2">${t('pj_byday')}</div>${rowsBar(d.by_day,r=>esc(r.day))}
+${d.failed.length?`<div class="dh2">${t('pj_fails')}</div><div class="pm">${d.failed.map(f=>`<span class="pmc">${esc(f.outcome)} <b>${num(f.n)}</b></span>`).join('')}</div>`:''}`}
+async function openProject(id,days){const r=await api('/api/project/detail',{id,days});if(!r.ok){toast(r.d.error,'bad');return}modal(esc(r.d.project.name),projDetail(r.d),`<button class="btn sec" data-a="pjkey" data-id="${id}">${I('plus')}${t('pj_newkey')}</button><button class="btn" data-a="cancel">OK</button>`,true)}
+/* ---------- a key's project and sections ---------- */
+function tkProj(k){const n=projName(k.project_id),sec=k.providers?k.providers.split(',').map(x=>pName(x)).join(' + '):'';
+return (n?` <span class="pill ac">${I('folder')} ${esc(n)}</span>`:'')+(sec?` <span class="pill wait">${t('tk_onlysec')} ${esc(sec)}</span>`:'')}
+function tkProjFields(k){k=k||{};const owner=k.user_id||ME.id,PJ=(S.projects||[]).filter(p=>p.user_id===owner),al=new Set((k.providers||'').split(',').filter(Boolean)),all=!al.size;
+return `<label class="f">${t('tk_proj')}</label><select id="tP"><option value="">${t('tk_pick')}</option>${PJ.map(p=>`<option value="${p.id}" ${k.project_id===p.id?'selected':''}>${esc(p.name)}${p.person?' · '+esc(p.person):''}</option>`).join('')}<option value="new">${t('tk_newproj')}</option></select>
+<div id="tPnew" style="display:none;grid-template-columns:1fr 1fr;gap:8px 12px"><div><label class="f">${t('pj_name')}</label><input id="tPn" autocomplete="off" placeholder="Rahim website"></div><div><label class="f">${t('pj_person')}</label><input id="tPp" autocomplete="off" placeholder="Rahim"></div></div>
+<label class="f" style="margin-top:12px">${t('tk_secs')}</label><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><label class="chk" style="margin:6px 0"><input type="checkbox" id="tSall" ${all?'checked':''}> <span>${t('tk_allsec')}</span></label><span class="sp" style="flex:1"></span><button type="button" class="btn ghost sm" data-a="tsonly" data-p="gemini">${t('tk_onlyg')}</button></div>
+<div class="secs" id="tSl">${(S.sections||[]).map(x=>`<label class="chk"><input type="checkbox" class="tS" value="${esc(x.id)}" ${all||al.has(x.id)?'checked':''} ${all?'disabled':''}> <span>${esc(x.name)}${x.enabled?'':' <span class="mu">('+t('off')+')</span>'}</span></label>`).join('')}</div>`}
+function tkProjData(){const pv=$('#tP')?$('#tP').value:'';const o=pv==='new'?{project:$('#tPn').value,person:$('#tPp').value}:pv?{project_id:+pv}:{};
+if($('#tSall'))o.providers=$('#tSall').checked?'all':[...document.querySelectorAll('.tS:checked')].map(x=>x.value);return o}
+document.addEventListener('change',e=>{if(e.target.id==='tP'){const n=$('#tPnew');if(n)n.style.display=e.target.value==='new'?'grid':'none';if(e.target.value==='new')$('#tPn').focus()}
+if(e.target.id==='tSall')document.querySelectorAll('.tS').forEach(x=>{x.disabled=e.target.checked;if(e.target.checked)x.checked=true})});
 /* ---------- providers (admin) ---------- */
 const PNAME={gemini:'Google Gemini',vertex:'Google Vertex AI',nvidia:'NVIDIA NIM',aihubmix:'AIHubMix',openrouter:'OpenRouter',vaaya:'Vaaya',runcrate:'Runcrate',groq:'Groq',ovh:'OVHcloud',kilo:'Kilo Gateway'};
 const pName=id=>{const p=S&&S.admin&&S.admin.providers.find(x=>x.id===id);return p?p.name:PNAME[id]||id};
@@ -308,7 +443,10 @@ const SCORE=m=>m.score!=null?`<span class="score ${m.score<20?'lo':''}" title="$
 const safeUrl=u=>/^https:\/\/[^\s"'<>]+$/.test(u||'')?u:'';
 function provSummaryCard(A){const P=A.providers.filter(p=>p.id!=='gemini');if(!P.length)return '';const on=P.filter(p=>p.enabled&&p.ready);
 return `<div class="card"><div class="h"><b>${t('ov_prov')}</b>${TIP('pv_help')}<span class="sp"></span><span class="tally">${SD('ok',on.length+' / '+P.length+' '+t('pv_s_ready'))}</span><button class="btn sec sm" data-tab="prov">${t('pv_manage')}</button></div><div class="ktiles">${P.map(p=>`<div class="ktile ${p.enabled&&p.ready?'':'l1'}"><div class="kt1"><span class="dotst ${!p.enabled?'':p.ready?'ok':'wait'}"></span><b>${esc(p.name)}</b><span class="mono mu">${p.models.length}</span></div><div class="kt2">${!p.enabled?t('pv_off'):!p.ready?t('pv_needkey'):p.keyless?t('pv_keyless'):p.keys.length+' key · '+num(p.keys.reduce((a,k)=>a+k.today,0))+' '+t('u_today')}</div></div>`).join('')}</div></div>`}
-function provTab(){const A=S.admin,P=A.providers,byN=Object.fromEntries(A.models.map(m=>[m.name,m]));
+function provTab(){const sw=`<div class="seg" style="margin-bottom:16px"><button data-a="pvview" data-v="mine" class="${PVV==='free'?'':'on'}">${I('layers')} ${t('fr_mine')}</button><button data-a="pvview" data-v="free" class="${PVV==='free'?'on':''}">${I('gauge')} ${t('fr_tab')}</button></div>`;
+if(PVV==='free')return sw+freeView();
+return sw+provMine()}
+function provMine(){const A=S.admin,P=A.providers,byN=Object.fromEntries(A.models.map(m=>[m.name,m]));
 const gem=P.find(p=>p.id==='gemini'),others=P.filter(p=>p.id!=='gemini');
 const best=p=>Math.max(0,...p.models.map(n=>(byN[n]||{}).score||0));
 others.sort((a,b)=>(b.enabled&&b.ready)-(a.enabled&&a.ready)||best(b)-best(a));
@@ -320,10 +458,10 @@ const card=p=>{const ms=p.models.map(n=>byN[n]).filter(Boolean).sort((a,b)=>(b.s
 const pill=!p.enabled?`<span class="pill off">${t('pv_off')}</span>`:p.ready?`<span class="pill ok">${t('pv_ready')}</span>`:`<span class="pill wait">${t('pv_needkey')}</span>`;
 const keys=p.keyless?`<div class="pk">${I('check')}<span>${t('pv_keyless')}</span></div>`:p.keys.map(k=>`<div class="pk"><span class="sdot ${k.status==='rejected'?'bad':k.enabled?'ok':''}"></span><b>${esc(k.label||'Key')}</b><span class="mono mu">…${esc(k.tail)}</span>${k.status==='rejected'?`<span class="pill bad">${t('rejected')}</span>`:`<span class="mu">${num(k.today)} ${t('u_today')}</span>`}<span class="sp"></span><button class="btn ghost sm" data-a="pvprobe" data-id="${k.id}">${t('pv_test')}</button><button class="btn ghost sm" data-a="tog" data-id="${k.id}" data-v="${k.enabled?0:1}">${k.enabled?t('turnoff'):t('turnon')}</button><button class="btn ghost sm d" data-a="del" data-id="${k.id}">${t('del')}</button></div>`).join('');
 return `<div class="prov ${p.enabled?'':'off'}"><div class="ph"><div class="pav" style="background:hsl(${HUE(p.id)} 58% 46%)">${esc(p.name[0].toUpperCase())}</div><div style="min-width:0;flex:1"><b>${esc(p.name)}</b> ${pill}<span class="who">${p.style==='vertex'?'Vertex AI':p.custom?t('pv_own')+' · OpenAI-compatible':'OpenAI-compatible'} · ${ms.length} ${ms.length===1?t('pv_model1'):t('pv_models')}</span></div><button class="switch ${p.enabled?'on':''}" data-a="pvtog" data-p="${esc(p.id)}" data-v="${p.enabled?0:1}" role="switch" aria-checked="${p.enabled}" aria-label="${esc(p.name)}"></button></div>
-${p.note?`<p class="note">${esc(p.note)}</p>`:''}${chips(ms)}${keys}
+${p.note?`<p class="note">${esc(p.note)}</p>`:''}${chips(ms)}${limLine(p.id)}${keys}
 <div class="pf">${su?`<a class="btn sec sm" href="${esc(su)}" target="_blank" rel="noopener noreferrer">${I('ext')}${t('pv_signup')}</a>`:''}${p.keyless?'':`<button class="btn sm" data-a="pvadd" data-p="${esc(p.id)}">${I('plus')}${t('pv_addkey')}</button>`}${p.custom?`<span class="sp"></span><button class="btn ghost sm" data-a="pvown" data-p="${esc(p.id)}">${t('edit')}</button><button class="btn ghost sm d" data-a="pvdel" data-p="${esc(p.id)}">${t('del')}</button>`:''}</div></div>`};
 const gms=gem?gem.models.map(n=>byN[n]).filter(m=>m&&m.kind==='text').sort((a,b)=>(b.score||0)-(a.score||0)):[];
-const gcard=gem?`<div class="prov"><div class="ph"><div class="pav" style="background:linear-gradient(135deg,var(--ac),var(--ac2))">G</div><div style="min-width:0;flex:1"><b>${esc(gem.name)}</b> <span class="pill ac">${t('pv_first')}</span><span class="who">${A.profiles.length} ${t('pv_gemkeys')} · ${gms.length} ${t('pv_models')}</span></div></div><p class="note">${t('pv_gem')}</p>${chips(gms)}<div class="pf"><button class="btn sm" data-tab="keys">${I('key')}${t('pv_gemkeys')}</button></div></div>`:'';
+const gcard=gem?`<div class="prov"><div class="ph"><div class="pav" style="background:linear-gradient(135deg,var(--ac),var(--ac2))">G</div><div style="min-width:0;flex:1"><b>${esc(gem.name)}</b> <span class="pill ac">${t('pv_first')}</span><span class="who">${A.profiles.length} ${t('pv_gemkeys')} · ${gms.length} ${t('pv_models')}</span></div></div><p class="note">${t('pv_gem')}</p>${chips(gms)}${limLine('gemini')}<div class="pf"><button class="btn sm" data-tab="keys">${I('key')}${t('pv_gemkeys')}</button></div></div>`:'';
 return stats+`<div class="banner info" style="margin-bottom:16px">${I('info')}<div>${t('pv_banner')}</div></div>
 <div class="card" style="padding:14px 18px;margin-bottom:16px"><div class="h" style="margin:0"><b>${t('pv_h')}</b>${TIP('pv_help')}<span class="sp"></span><button class="btn sec" data-a="pvown">${I('plus')}${t('pv_custom')}</button></div></div>
 <div class="pgrid">${gcard}${others.map(card).join('')}</div>`}
@@ -414,7 +552,8 @@ if(r.ok){const h=r.d.hub||{};CHAT.push({role:'model',text:r.d.text||'(empty)',me
 else CHAT.push({role:'error',text:(r.d.error||'error')+(r.d.alternatives&&r.d.alternatives.length?' → '+r.d.alternatives.join(', '):'')});
 saveChat();chatMsgs();drawAtt();refresh()}
 /* ---------- data ---------- */
-async function refresh(){if(!ME||BUSY||dlg.open)return;const r=await api('/api/state');if(r.s===401){ME=null;S=null;loginView();return}if(r.ok){S=r.d;ME=S.user}draw()}
+let LATER=false;
+async function refresh(){if(dlg.open&&ME){LATER=true;return}if(!ME||BUSY)return;LATER=false;const r=await api('/api/state');if(r.s===401){ME=null;S=null;loginView();return}if(r.ok){S=r.d;ME=S.user}draw()}
 async function boot(){const r=await api('/api/me');if(r.ok){ME=r.d.user;const s=await api('/api/state');if(s.ok)S=s.d;shell()}else loginView()}
 const fired=new Set();
 function tick(){const n=Date.now()/1000;let hit=false;document.querySelectorAll('.cd').forEach(e=>{const u=+e.dataset.u,left=u-n;e.textContent=dur(left);if(left<=0&&!fired.has(u)){fired.add(u);hit=true}});if(hit)setTimeout(refresh,1500)}
@@ -448,6 +587,19 @@ if(act==='chatt'){$('#chf').click();return}
 if(act==='chyt'){modal(t('ch_yt'),`<input id="yU" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off">`,B('',['dochyt',t('ch_add')]))}
 if(act==='dochyt'){const u=$('#yU').value.trim();if(!/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\/\S+$/i.test(u)){setErr(t('ch_yt_bad'));return}ATT.push({kind:'yt',url:u,name:'YouTube · '+u.replace(/^https:\/\/(www\.|m\.)?/i,'').slice(0,36)});closeModal();drawAtt();const ci=$('#chin');if(ci)ci.focus();return}
 if(act==='chrm'){ATT.splice(id,1);drawAtt();return}
+if(act==='tsonly'){const al=$('#tSall');al.checked=false;document.querySelectorAll('.tS').forEach(x=>{x.disabled=false;x.checked=x.value===a.dataset.p});return}
+if(act==='pvview'){PVV=a.dataset.v;draw();return}
+if(act==='pvfree'){PVV='free';draw();setTimeout(()=>{const el=document.getElementById('fr-'+a.dataset.p);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('flash')}},60);return}
+if(act==='pjnew'){modal(t('pj_new'),projForm(),B('',['dopj',t('save')]))}
+if(act==='pjedit'){const p=S.projects.find(x=>x.id===+id);modal(t('edit')+' · '+esc(p.name),projForm(p),B('',['dopj',t('save'),`data-id="${id}"`]))}
+if(act==='dopj')await busy(a,'…',async()=>done(await api(id?'/api/project/update':'/api/project/create',{id:id||undefined,name:$('#jN').value,person:$('#jP').value,note:$('#jT').value})));
+if(act==='pjdel'){const p=S.projects.find(x=>x.id===+id);modal(t('m_del')+' · '+esc(p.name),`<p>${t('pj_del_t')}</p><p class="mu">${nK(p.keys)}</p>`,B('danger',['dopjdel',t('del'),`data-id="${id}"`]))}
+if(act==='dopjdel')await done(await api('/api/project/delete',{id}),t('deleted'));
+if(act==='pjdetail'){await openProject(id,30);return}
+if(act==='pjdays'){await openProject(id,+a.dataset.d);return}
+if(act==='pvlim'){const x=S.capacity.sections.find(c=>c.id===a.dataset.p);modal(t('lim_h')+' · '+esc(x.name),`<label class="f">${t('lim_per')}</label><select id="lP"><option value="model" ${x.per!=='key'?'selected':''}>${t('lim_model')}</option><option value="key" ${x.per==='key'?'selected':''}>${t('lim_key')}</option></select>
+<label class="f">${t('lim_rpd')}</label><input id="lD" type="number" min="0" value="${x.rpd??''}"><label class="f">${t('lim_rpm')}</label><input id="lM" type="number" min="0" value="${x.rpm??''}"><label class="f">${t('lim_tpd')}</label><input id="lT" type="number" min="0" value="${x.tpd??''}">`,B('',['dopvlim',t('save'),`data-p="${esc(x.id)}"`]))}
+if(act==='dopvlim')await busy(a,'…',async()=>done(await api('/api/admin/providers.limits',{id:a.dataset.p,per:$('#lP').value,rpd:$('#lD').value,rpm:$('#lM').value,tpd:$('#lT').value})));
 if(act==='logout'){ATT=[];await api('/api/logout',{});ME=null;S=null;CHAT=[];sessionStorage.removeItem('hubChat');loginView();return}
 if(act==='cancel'){closeModal();return}
 if(act==='lgall'||act==='lgerr'){LOGERR=act==='lgerr';LOGS=null;draw(true);return}
@@ -488,7 +640,7 @@ if(act==='doupw')await busy(a,'…',async()=>done(await api('/api/admin/users.up
 if(act==='utog'){const r=await api('/api/admin/users.update',{id,enabled:!!+a.dataset.v});if(!r.ok)toast(r.d.error,'bad');refresh()}
 if(act==='udetail'){const u=S.usage.find(x=>x.id===id);const r=await api('/api/usage/detail',{id});if(r.ok)modal(esc(u.username)+' — '+t('u_detail'),detailCards(r.d,true),`<button class="btn" data-a="cancel">OK</button>`,true)}
 if(act==='grid'){SHOWGRID=!SHOWGRID;draw();return}
-if(act==='addtk'){modal(t('tk_add'),tkForm(),B('',['dotk',t('tk_create')]),true)}
+if(act==='addtk'||act==='pjkey'){const pid=act==='pjkey'?+id:null;modal(t('tk_add'),tkForm(pid?{project_id:pid}:null),B('',['dotk',t('tk_create')]),true);return}
 if(act==='tkpreset'){$('#tD').value=300;$('#tR').value=15;$('#tO').value=800;$('#tG').value=5;document.querySelectorAll('.tK').forEach(x=>x.checked=x.value==='text')}
 if(act==='tkrules'){const k=(isAdmin()?S.admin.tokens:S.tokens).find(x=>x.id===+id);modal(t('tk_rules')+' · '+esc(k.name),tkForm(k),B('',['dotkrules',t('save'),`data-id="${id}"`]),true)}
 if(act==='dotkrules')await busy(a,'…',async()=>done(await api('/api/token/update',{id:+id,...tkData()})));
@@ -497,7 +649,7 @@ if(act==='tkresume')await done(await api('/api/token/resume',{id:+id}));
 if(act==='tkrotate'){modal(t('tk_rotate'),`<p>${t('tk_rotate_t')}</p>`,B('danger',['dotkrotate',t('tk_rotate'),`data-id="${id}"`]))}
 if(act==='dotkrotate')await busy(a,'…',async()=>{const r=await api('/api/token/rotate',{id:+id});if(!r.ok){setErr(r.d.error);return}
 modal(t('tk_done'),`<div class="banner" style="margin:6px 0">${I('alert')} ${t('tk_warn')}</div><div class="copyrow"><pre>${esc(r.d.token)}</pre><button class="btn sec sm" data-a="copyval" data-v="${esc(r.d.token)}">${t('copy')}</button></div>`,`<button class="btn" data-a="cancel">OK</button>`,true);refresh()});
-if(act==='dotk')await busy(a,'…',async()=>{setErr('');const r=await api('/api/token/create',tkData());if(!r.ok){setErr(r.d.error);return}
+if(act==='dotk')await busy(a,'…',async()=>{setErr('');const pv=$('#tP').value;if(!pv||(pv==='new'&&!$('#tPn').value.trim())){setErr(t('tk_need_proj'));return}if(!$('#tSall').checked&&!document.querySelector('.tS:checked')){setErr(t('tk_need_sec'));return}const r=await api('/api/token/create',tkData());if(!r.ok){setErr(r.d.error);return}
 modal(t('tk_done'),`<div class="banner" style="margin:6px 0">${I('alert')} ${t('tk_warn')}</div><div class="copyrow"><pre>${esc(r.d.token)}</pre><button class="btn sec sm" data-a="copyval" data-v="${esc(r.d.token)}">${t('copy')}</button></div><label class="f" style="margin-top:14px">${t('cn_h')}</label><pre>${esc(snippet(SNIP,r.d.token))}</pre>`,`<button class="btn" data-a="cancel">OK</button>`,true);refresh()});
 if(act==='addm'||act==='editm'){const m=act==='editm'?S.admin.models.find(x=>x.name===a.dataset.n):null;modal(m?t('edit'):t('md_add'),modelForm(m),B('',['dosavem',t('save')]))}
 if(act==='dosavem')await busy(a,'…',async()=>done(await api('/api/admin/models.save',{name:$('#mN').value,kind:$('#mK').value,rpd:+$('#mD').value||0,rpm:+$('#mM').value||0,enabled:$('#mE').checked})));
