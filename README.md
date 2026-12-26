@@ -49,3 +49,12 @@ Admin-only: /v1/lease (+ /v1/lease/<id>/release) hands the raw key to your own s
 ## Limits of the Vercel version
 No waiting queue (a request that finds no free key returns 503 + next_available_at; the client retries). One request must finish in <60 s.
 Not built: same-Google-project duplicate detection.
+
+## Sections, projects and limits
+- **Sections**: one section per free AI provider (Gemini, Groq, OpenRouter, ...). Each section lists its own keys and that provider's free limits.
+- **Overview**: shows a combined limit (all keys in all sections added together) for requests and tokens.
+- **What's free + planner** (Sections page): lists what each provider gives for free and works out how many keys you need for your target load.
+  For Google (Gemini), free limits count per Google Cloud project, not per key, so the planner tells you how many Google projects you need. Several keys in one project share one limit.
+- **Projects**: every hub API key must say who it is for (a project). Each project shows its own requests, tokens and failures, split by section, model, key and day.
+- **Key scopes**: a hub API key can be limited to chosen sections; requests to other sections are refused.
+- **Where hub API keys work**: only on `/v1` (OpenAI style) and `/v1beta` (Gemini style). They do not work on `/api` (the admin panel API, which needs an admin login).

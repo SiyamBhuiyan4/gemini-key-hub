@@ -539,6 +539,23 @@ try {
     const D = (await call('/api/project/detail', { method: 'POST', cookie: ck, body: { id: pr.j.id } })).j;
     ok(D.summary.requests === want && D.summary.tokens > 0 && D.by_section.length === 2 && D.by_key.length === 2 && D.by_day.length >= 1, 'project detail: by section, key, day', JSON.stringify(D).slice(0, 300));
     ok(D.by_section.find((x) => x.provider === 'gemini').requests === okCalls.gemini && D.by_section.find((x) => x.provider === 'nvidia').requests === okCalls.nvidia, 'project detail splits requests by section');
+    r = await call('/v1/status', { token: gOnly.token });
+    ok(r.s === 200 && r.j.models.length && r.j.models.every((m) => m.provider === 'gemini'), '/v1/status for a Gemini-only key shows only Gemini models', JSON.stringify((r.j.models || []).map((m) => m.name)));
+    r = await call('/v1/status', { token: nOnly.token });
+    ok(r.s === 200 && r.j.models.length && r.j.models.every((m) => m.provider === 'nvidia'), '/v1/status for an NVIDIA-only key shows only NVIDIA models', JSON.stringify((r.j.models || []).map((m) => m.name)));
+    r = await call('/v1/embeddings', { method: 'POST', token: nOnly.token, body: { model: 'auto', input: ['one'] } });
+    ok(r.s !== 200 && !(r.j && r.j.data), 'embeddings on a key without the Gemini section are refused', r.s + ' ' + r.raw.slice(0, 120));
+    r = await call('/v1/embeddings', { method: 'POST', token: gOnly.token, body: { model: 'auto', input: ['one'] } });
+    ok(r.s === 200 && r.j.data.length === 1, 'embeddings still work on a Gemini-only key', r.raw.slice(0, 120));
+    r = await call('/v1/lease', { method: 'POST', token: nOnly.token, body: { models: [M] } });
+    ok(r.s === 403, 'lease mode refused for a key without the Gemini section (no real Google key handed out)', String(r.s));
+    ok(st.admin.tokens.every((t) => t.project_id), 'no API key is left without a project', JSON.stringify(st.admin.tokens.filter((t) => !t.project_id).map((t) => t.name)));
+    const nTok = st.admin.tokens.find((t) => t.name === 'rahim-nvidia');
+    await call('/api/token/update', { method: 'POST', cookie: ck, body: { id: nTok.id, name: 'rahim-nvidia', daily_limit: 500, providers: ['nvidia'] } });
+    r = await call('/api/token/update', { method: 'POST', cookie: ck, body: { id: nTok.id, name: 'rahim-nvidia', daily_limit: 9, providers: [] } });
+    const nAfter = (await call('/api/state', { cookie: ck })).j.admin.tokens.find((t) => t.id === nTok.id);
+    ok(r.s === 400 && nAfter.providers === 'nvidia', 'updating a key to no sections is refused and keeps its sections', r.s + ' ' + nAfter.providers);
+    ok(nAfter.daily_limit === 500, 'a refused key update changes nothing', 'daily_limit=' + nAfter.daily_limit);
     // move a key to another project, change its sections
     const tok = st.admin.tokens.find((t) => t.name === 'rahim-nvidia');
     r = await call('/api/token/update', { method: 'POST', cookie: ck, body: { id: tok.id, project: 'Rahim app 2', providers: 'all' } });
@@ -553,9 +570,35 @@ try {
     ok((await call('/api/project/delete', { method: 'POST', cookie: ckC, body: { id: pr.j.id } })).s === 404, "a user cannot delete someone else's project");
     const stB = (await call('/api/state', { cookie: ckC })).j;
     ok(stB.projects.length === 1 && stB.projects[0].name === 'Carol shop' && !stB.capacity, 'users only see their own projects, no hub-wide limits', JSON.stringify(stB.projects.map((p) => p.name)));
+    r = await call('/api/token/create', { method: 'POST', cookie: ckC, body: { name: 'sneak', project_id: pr.j.id } });
+    ok(r.s === 404 && !r.j.token, "a user cannot make a key inside someone else's project", JSON.stringify(r.j));
+    const cTok = (await call('/api/state', { cookie: ckC })).j.tokens.find((t) => t.name === 'c-bot');
+    r = await call('/api/token/update', { method: 'POST', cookie: ckC, body: { id: cTok.id, name: 'c-bot', project_id: pr.j.id } });
+    const cAfter = (await call('/api/state', { cookie: ckC })).j.tokens.find((t) => t.id === cTok.id);
+    ok(r.s === 404 && cAfter.project_id === cTok.project_id, "a user cannot move their key into someone else's project", r.s + ' ' + cAfter.project_id);
+    st = (await call('/api/state', { cookie: ck })).j;
+    const carolId = st.admin.users.find((x) => x.username === 'carol').id;
+    ok((await call('/api/token/create', { method: 'POST', cookie: ck, body: { name: 'x', user_id: carolId, project_id: pr.j.id } })).s === 404, "even the admin cannot put carol's key in the admin's project");
+    ok(st.projects.some((p) => p.name === 'Carol shop' && p.owner === 'carol'), 'admin sees every user\'s projects with their owner');
+    ok((await call('/api/project/update', { method: 'POST', cookie: ckC, body: { id: pr.j.id, name: 'mine now' } })).s === 404, "a user cannot rename someone else's project");
+    ok((await call('/api/admin/providers.limits', { method: 'POST', cookie: ckC, body: { id: 'nvidia', per: 'key', rpd: 1 } })).s === 403, 'only the admin can change section limits');
+    ok((await call('/api/admin/providers.limits', { method: 'POST', cookie: ck, body: { id: 'no-such-section', rpd: 1 } })).s === 404, 'limits for an unknown section -> 404');
+    const p2 = (await call('/api/project/create', { method: 'POST', cookie: ck, body: { name: 'Rahim shop' } })).j;
+    ok((await call('/api/project/update', { method: 'POST', cookie: ck, body: { id: p2.id, name: 'RAHIM website' } })).s === 409, 'renaming a project to a name already taken -> 409');
+    ok((await call('/api/project/update', { method: 'POST', cookie: ck, body: { id: p2.id, name: 'rahim SHOP' } })).s === 200, 'a project can change the case of its own name');
+    ok((await call('/api/project/delete', { method: 'POST', cookie: ck, body: { id: p2.id } })).j.keys_removed === 0, 'an empty project deletes cleanly');
     r = await call('/api/project/delete', { method: 'POST', cookie: ck, body: { id: pr.j.id } });
     ok(r.s === 200 && r.j.keys_removed === 1, 'deleting a project removes its keys', JSON.stringify(r.j));
     ok((await call('/v1/models', { token: gOnly.token })).s === 401, 'removed key stops working');
+    // hub API keys are refused on /api routes (dashboard needs a session cookie)
+    r = await call('/api/token/create', { method: 'POST', token: tAdmin, body: { name: 'x', project: 'y' } });
+    ok(r.s === 403, 'hub key cannot create keys via /api/token/create', r.s + ' ' + r.raw);
+    r = await call('/api/admin/providers.limits', { method: 'POST', token: tAdmin, body: { id: 'nvidia' } });
+    ok(r.s === 403, 'hub key cannot call admin /api routes', r.s + ' ' + r.raw);
+    r = await call('/api/project/detail', { method: 'POST', token: tAdmin, body: { id: pr.j.id } });
+    ok(r.s === 403, 'hub key cannot read project detail', r.s + ' ' + r.raw);
+    r = await call('/api/me', { token: tAdmin });
+    ok(r.s === 200, '/api/me still answers for a hub key', r.s + ' ' + r.raw);
   }
 
 } catch (e) { failn++; console.log('CRASH', e); }
