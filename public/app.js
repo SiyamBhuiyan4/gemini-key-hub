@@ -1,6 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const TX={
+cap_twin:['টা key অন্য key-এর সাথে একই Google project শেয়ার করছে — দুবার গোনা হয়নি','key(s) share a Google project with another key — not counted twice'],
 pj_sort:['সাজান','Sort'],pj_sort_name:['নাম অনুযায়ী','By name'],pj_sort_today:['আজ সবচেয়ে বেশি ব্যবহার','Most used today'],pj_sort_month:['৩০ দিনে সবচেয়ে বেশি ব্যবহার','Most used (30 days)'],
 pj_csv:['CSV ডাউনলোড','Download CSV'],
 pj_limday:['সীমা','limit'],pj_perday:['দিন','day'],
@@ -391,7 +392,7 @@ function capCard(){const C=S.capacity;if(!C)return '';const T=C.total.text||{lim
 const pct=T.limit?Math.min(100,T.used/T.limit*100):0;
 const tile=(k,ic,l)=>{const K=C.total[k];if(!K||(!K.limit&&!K.used_all))return '';return `<div class="ctile"><div class="mu small">${I(ic)} ${l}</div><div class="cbig">${K.limit?num(K.left):'—'}<span class="mu small"> / ${K.limit?num(K.limit):t('unknown')}</span></div><div class="mu small">${num(K.used_all)} ${t('cap_usedtoday')}</div></div>`};
 const rows=C.sections.filter(x=>x.enabled).sort((a,b)=>b.ready-a.ready||((b.kinds.text||{}).limit||0)-((a.kinds.text||{}).limit||0)).map(x=>{const K=x.kinds.text||{limit:0,used:0,left:0,used_all:0},rpm=secRpm(x);
-return `<tr class="${x.ready?'':'dim'}"><td><b>${esc(x.name)}</b><div class="who">${x.ready?(x.keyless?t('pv_keyless'):nK(x.keys)):t('pv_needkey')}</div></td>
+return `<tr class="${x.ready?'':'dim'}"><td><b>${esc(x.name)}</b><div class="who">${x.ready?(x.keyless?t('pv_keyless'):nK(x.keys)):t('pv_needkey')}</div>${x.shared_keys?`<div class="who" style="color:var(--wait)">${I('alert')} ${num(x.shared_keys)} ${t('cap_twin')}</div>`:''}</td>
 <td>${!x.ready?'—':K.limit?num(K.limit):rpm?`<span class="mu">${t('cap_nocap')}</span>`:`<span class="mu">${t('unknown')}</span>`}</td><td>${x.ready?num(K.used_all||0):'—'}</td>
 <td style="min-width:120px">${x.ready&&K.limit?`<b>${num(K.left)}</b><div class="bar ${K.used/K.limit>=.85?'hot':''}" style="margin-top:5px"><i style="width:${Math.min(100,K.used/K.limit*100)}%"></i></div>`:'—'}</td>
 <td>${x.ready&&rpm?num(rpm):'—'}</td><td class="mu small">${x.ready?(()=>{const r=new Date(x.resets_at).getTime()/1000;return clock(r)+' · '+inHM(r)})():''}</td></tr>`}).join('');

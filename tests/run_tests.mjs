@@ -491,7 +491,7 @@ try {
     let st = (await call('/api/state', { cookie: ck })).j;
     const cap = st.capacity, gs = cap.sections.find((x) => x.id === 'gemini'), M1 = gs.models.find((m) => m.name === M);
     ok(cap && cap.total.text && cap.total.text.limit > 0, 'dashboard has a combined daily limit for text', JSON.stringify(cap && cap.total.text));
-    ok(M1 && M1.limit === M1.rpd * gs.keys && !M1.estimated, 'a limit Google reported is used for every key', JSON.stringify(M1));
+    ok(M1 && M1.limit === M1.rpd * (gs.keys - M1.shared_keys) && M1.limit > 0 && !M1.estimated, 'a limit Google reported is used for every key', JSON.stringify(M1));
     const est = gs.models.filter((m) => m.estimated);
     ok(est.length && est.every((m) => (/flash-lite/.test(m.name) ? m.rpd === 500 : /tts/.test(m.name) ? m.rpd === 10 : /embedding/.test(m.name) ? m.rpd === 1000 : m.rpd === 20)), 'other Gemini models use the free-tier numbers until Google reports theirs', JSON.stringify(est.map((m) => [m.name, m.rpd])));
     const nv = cap.sections.find((x) => x.id === 'nvidia');
