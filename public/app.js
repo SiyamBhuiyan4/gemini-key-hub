@@ -107,7 +107,7 @@ d_log:['key যোগ, limit শেষ, ইউজার তৈরি — গু�
 d_wallet:['আজ কত ব্যবহার করলেন আর কত বাকি','How much you used today and what is left'],
 d_give:['নিজের Gemini key দিন — আগে আপনার কাজেই লাগবে, limit ছাড়া','Add your own Gemini keys — used for you first, without a limit'],
 sec1:['এনক্রিপ্টেড key','Encrypted keys'],sec2:['Hash করা পাসওয়ার্ড','Hashed passwords'],sec3:['সাইন-আপ নেই','Invite only'],
-u_today:['আজ','today'],u_left:['বাকি','left'],u_lim:['limit','limit'],u_limunk:['limit অজানা','limit unknown'],u_perday:['/দিন','/day'],u_reset:['গণনা আবার ০ হবে','Counts reset at'],
+u_today:['আজ','today'],u_left:['বাকি','left'],m_lim:['লিমিট','limit'],u_limunk:['limit অজানা','limit unknown'],u_perday:['/দিন','/day'],u_reset:['গণনা আবার ০ হবে','Counts reset at'],
 grid_help:['প্রতিটি ঘরে: আজ কয়টা request হলো / Google-এর দিনের limit, আর কত % বাকি। % শুধু hub-এর নিজের গণনা — একই project-এর key অন্য কোথাও ব্যবহার হলে আসল বাকি কম হবে। Limit না জানলে hub প্রথম 429 থেকে নিজেই শিখে নেয় (Models-এ নিজেও বসাতে পারেন)।','Each cell: requests today / Google\'s daily limit, and the % left. The % is the hub\'s own count — if the same project is used elsewhere, the real remainder is lower. If the limit is unknown the hub learns it from Google\'s first 429 (you can also set it in Models).'],
 ks_h:['কোন key এখন চলবে','Which key works right now'],ms_h:['Model অনুযায়ী আজকের অবস্থা','Today by model'],ms_ready:['key ready','keys ready'],ms_left:['আজ বাকি','left today'],ms_used:['আজ ব্যবহার','used today'],
 ms_back:['পরের key ফিরবে','next key back in'],ms_none:['সব key এখন চলছে','every key works now'],ms_unk:['limit অজানা','limit unknown'],
@@ -261,7 +261,7 @@ const today=S.usage.reduce((a,u)=>a+u.today_requests+u.today_own,0);
 const st=`<div class="grid stats"><div class="card stat ac"><div class="ic">${I('key')}</div><div><div class="n">${ids.length}</div><div class="l">${t('s_keys')}</div></div></div><div class="card stat ok"><div class="ic">${I('check')}</div><div><div class="n">${ready}</div><div class="l">${t('s_ready')}</div></div></div><div class="card stat inu"><div class="ic">${I('bolt')}</div><div><div class="n">${inuse}</div><div class="l">${t('s_use')}</div></div></div><div class="card stat wait"><div class="ic">${I('trend')}</div><div><div class="n">${num(today)}</div><div class="l">${t('s_req')}</div></div></div></div>`;
 const ks=keyStatusCard(A,mods);
 if(!ids.length)return st+capCard()+`<div class="card empty"><div class="big">${I('key')}</div><h3>${t('e_title')}</h3><p>${t('e_text')}</p><button class="btn" data-a="add">${t('add')}</button></div>`;
-const head=`<tr><th>Key</th>${mods.map(m=>`<th>${esc(m.name)}<div class="small mu" style="font-weight:400">${m.kind==='tts'?'voice':m.kind==='embed'?'embed':'text'} · ${m.rpd?t('u_lim')+' '+num(m.rpd)+t('u_perday'):t('u_limunk')}</div></th>`).join('')}</tr>`;
+const head=`<tr><th>Key</th>${mods.map(m=>`<th>${esc(m.name)}<div class="small mu" style="font-weight:400">${m.kind==='tts'?'voice':m.kind==='embed'?'embed':'text'} · ${m.rpd?t('m_lim')+' '+num(m.rpd)+t('u_perday'):t('u_limunk')}</div></th>`).join('')}</tr>`;
 const rows=A.profiles.map(k=>`<tr><td class="key"><b>${esc(k.label||'—')} ${k.owner?`<span class="pill ${k.shared?'ac':'off'}">${esc(k.owner)} · ${k.shared?t('shared'):t('private')}</span>`:''}</b><span class="who">${k.gmail?esc(k.gmail)+' · ':''}…${esc(k.tail)}</span><div class="kstat">${t('u_today')} <strong>${num(k.today||0)}</strong>${keyLeft(k.id,mods,A)}</div></td>${mods.map(m=>{const r=(A.status[m.name]||[]).find(x=>x.key_id===k.id);return `<td>${r?cell(r):''}</td>`}).join('')}</tr>`).join('');
 const nx=`<tr class="next"><td><b>${t('nextup')}</b></td>${mods.map(m=>{const r=(A.status[m.name]||[]).find(x=>x.state==='available'&&x.position===1);return `<td>${r?esc((r.label||'—')+' …'+r.tail):'<span class="mu">—</span>'}</td>`}).join('')}</tr>`;
 const grid=SHOWGRID?`<div class="scroll" style="margin-top:10px"><table>${head}${rows}${nx}</table></div>
@@ -306,7 +306,7 @@ ${tkProjFields(k)}<div class="hint" style="margin:14px 0 4px"><b>${t('tk_rules_h
 <label class="f" style="margin-top:8px">${t('tk_kinds')}</label><div style="display:flex;gap:14px;flex-wrap:wrap">${['text','tts','embed'].map(x=>`<label class="chk"><input type="checkbox" class="tK" value="${x}" ${kd.includes(x)?'checked':''}> ${t('tk_k_'+x)}</label>`).join('')}</div>
 <label class="f" style="margin-top:8px">${t('tk_ips')} ${TIP('tk_noip_hint')}</label><input id="tI" autocomplete="off" placeholder="203.0.113.7" value="${esc(k.allowed_ips||'')}">
 <label class="f" style="margin-top:8px">${t('tk_guard')}</label><input id="tG" type="number" min="0" value="${v(k.guard_ips)}" placeholder="0">`}
-function tkData(){return{...tkProjData(),name:$('#tN').value,daily_limit:$('#tD').value,rpm_limit:$('#tR').value,max_output:$('#tO').value,expires_days:$('#tE').value||0,kinds:[...document.querySelectorAll('.tK:checked')].map(x=>x.value),allowed_ips:$('#tI').value,guard_ips:$('#tG').value}}
+function tkData(){const own=$('#tP')&&$('#tP').dataset.owner;return{...tkProjData(),...(own&&+own!==ME.id?{user_id:+own}:{}),name:$('#tN').value,daily_limit:$('#tD').value,rpm_limit:$('#tR').value,max_output:$('#tO').value,...($('#tE').value!==$('#tE').defaultValue?{expires_days:$('#tE').value||0}:{}),kinds:[...document.querySelectorAll('.tK:checked')].map(x=>x.value),allowed_ips:$('#tI').value,guard_ips:$('#tG').value}}
 function connectTab(){const T=[...(isAdmin()?S.admin.tokens:S.tokens)].sort((a,b)=>projName(a.project_id).localeCompare(projName(b.project_id))||a.id-b.id);const list=T.length?T.map(k=>`<div class="kc"><div class="av">${I('bot')}</div><div class="info"><b>${esc(k.name)} ${k.username&&isAdmin()?`<span class="pill ac">${esc(k.username)}</span>`:''}${tkPills(k)}</b>${tkProj(k)}<span class="who"><span class="mono">hub_…${esc(k.tail)}</span> · ${t('tk_seen')}: ${k.last_used_at?ago(k.last_used_at):t('never')}${tkSummary(k)}</span>${k.paused_reason?`<span class="who" style="color:var(--bad)">${I('alert')} ${esc(k.paused_reason)}</span>`:''}</div><div class="acts"><button class="btn ghost sm" data-a="tkrules" data-id="${k.id}">${I('shield')}${t('tk_rules')}</button> ${k.enabled?`<button class="btn ghost sm" data-a="tkpause" data-id="${k.id}">${t('tk_pause')}</button>`:`<button class="btn ghost sm" data-a="tkresume" data-id="${k.id}">${t('tk_resume')}</button>`} <button class="btn ghost sm" data-a="tkrotate" data-id="${k.id}">${I('refresh')}${t('tk_rotate')}</button> <button class="btn ghost sm d" data-a="deltk" data-id="${k.id}">${t('del')}</button></div></div>`).join(''):`<div class="empty" style="padding:20px"><div class="big">${I('bot')}</div><h3>${t('tk_none')}</h3></div>`;
 const S2=[['tools',t('cn_tools')],['openai','OpenAI SDK / CLI'],['gemini','Gemini SDK / CLI'],['curl','curl'],['agent',t('cn_agent')]];
 return `<div class="card"><div class="h"><b>${t('tk_h')} (${T.length})</b>${TIP('tk_help')}<span class="sp"></span><button class="btn" data-a="addtk">${t('tk_add')}</button></div>${list}</div>
@@ -342,15 +342,15 @@ return `Use my Gemini Key Hub for any Gemini / LLM calls.\nFirst read the guide:
 let PVV='mine';const PL={d:1000,m:'',kind:'text'};
 const nK=n=>num(n)+' '+(n===1&&LANG!=='bn'?'key':t('pj_keys'));
 const kindName=k=>t(k==='tts'?'cap_voice':k==='embed'?'cap_embed':'cap_text');
-function planRows(){const C=S.capacity,D=Math.max(1,+PL.d||1),M=+PL.m||0,K=PL.kind,rows=[];
+function planRows(){const C=S.capacity,D=Math.min(1e9,Math.max(1,+PL.d||1)),M=+PL.m||0,K=PL.kind,rows=[];
 const need=(rpd,rpm)=>{let n=rpd?Math.ceil(D/rpd):rpm?1:null;if(M&&rpm)n=Math.max(n||1,Math.ceil(M/rpm));return n};
 for(const x of C.sections){if(!x.enabled&&!x.keys)continue;
  if(x.per==='key'){if(K!=='text'||!x.models.some(m=>m.kind==='text'))continue;
   if(!x.rpd&&!x.rpm)continue;rows.push({x,label:t('fr_allm'),rpd:x.rpd,rpm:x.rpm,need:x.keyless?null:need(x.rpd,x.rpm),fixed:x.keyless})}
  else for(const m of x.models.filter(m=>m.kind===K)){if(!m.rpd&&!m.rpm)continue;rows.push({x,label:m.label,rpd:m.rpd,rpm:m.rpm,need:x.keyless?null:need(m.rpd,m.rpm),fixed:x.keyless,est:m.estimated})}}
 return rows.sort((a,b)=>(b.x.id==='gemini')-(a.x.id==='gemini')||(a.fixed-b.fixed)||((a.need??1e9)-(b.need??1e9)))}
-function planHTML(){const C=S.capacity,D=Math.max(1,+PL.d||1),K=PL.kind,rows=planRows(),T=C.total[K]||{limit:0};
-const GS=C.sections.find(x=>x.id==='gemini')||{models:[],keys:0},gm=GS.models.filter(m=>m.kind===K&&m.rpd),gk=GS.keys;
+function planHTML(){const C=S.capacity,D=Math.min(1e9,Math.max(1,+PL.d||1)),K=PL.kind,rows=planRows(),T=C.total[K]||{limit:0};
+const GS=C.sections.find(x=>x.id==='gemini'&&x.enabled)||{models:[],keys:0},gm=GS.models.filter(m=>m.kind===K&&m.rpd),gk=GS.keys;
 const gDay=gm.reduce((a,m)=>a+m.rpd,0),gMin=gm.reduce((a,m)=>a+(m.rpm||0),0),M=+PL.m||0;
 let gNeed=gDay?Math.ceil(D/gDay):null;if(gNeed&&M&&gMin)gNeed=Math.max(gNeed,Math.ceil(M/gMin));
 const best=rows.filter(r=>r.x.id==='gemini'&&r.need).sort((a,b)=>a.need-b.need)[0];
@@ -374,7 +374,6 @@ function freeView(){const C=S.capacity;if(!C)return '';
 return `<div class="card"><div class="h"><b>${t('pl_h')}</b>${TIP('pl_help')}</div><div class="plin"><div><label class="f">${t('pl_day')}</label><input id="plD" type="number" min="1" value="${esc(PL.d)}"></div><div><label class="f">${t('pl_min')}</label><input id="plM" type="number" min="0" value="${esc(PL.m)}" placeholder="—"></div><div><label class="f">${t('pl_kind')}</label><select id="plK">${['text','tts','embed'].map(k=>`<option value="${k}" ${PL.kind===k?'selected':''}>${kindName(k)}</option>`).join('')}</select></div></div><div id="plan">${planHTML()}</div></div>
 <div class="pgrid" style="margin-top:16px">${C.sections.filter(x=>x.free||x.keys).map(freeCard).join('')}</div>`}
 document.addEventListener('input',e=>{const id=e.target.id;if(id==='plD'||id==='plM'||id==='plK'){PL[id==='plD'?'d':id==='plM'?'m':'kind']=e.target.value;const el=$('#plan');if(el)el.innerHTML=planHTML()}});
-document.addEventListener('change',e=>{if(e.target.id==='plK'){PL.kind=e.target.value;const el=$('#plan');if(el)el.innerHTML=planHTML()}});
 /* ---------- combined limit (admin) ---------- */
 const secRpm=x=>x.per==='key'?(x.rpm?x.rpm*x.keys:0):x.models.filter(m=>m.kind==='text').reduce((a,m)=>a+(m.rpm_total||0),0);
 function limText(x){if(!x)return '';if(x.id==='gemini')return t('lim_gem');const p=[];if(x.rpd)p.push(num(x.rpd)+' '+t('lim_day'));if(x.rpm)p.push(num(x.rpm)+' '+t('lim_min'));if(x.tpd)p.push(num(x.tpd)+' '+t('lim_tok'));
@@ -427,7 +426,7 @@ async function openProject(id,days){const r=await api('/api/project/detail',{id,
 function tkProj(k){const n=projName(k.project_id),sec=k.providers?k.providers.split(',').map(x=>pName(x)).join(' + '):'';
 return (n?` <span class="pill ac">${I('folder')} ${esc(n)}</span>`:'')+(sec?` <span class="pill wait">${t('tk_onlysec')} ${esc(sec)}</span>`:'')}
 function tkProjFields(k){k=k||{};const owner=k.user_id||ME.id,PJ=(S.projects||[]).filter(p=>p.user_id===owner),al=new Set((k.providers||'').split(',').filter(Boolean)),all=!al.size;
-return `<label class="f">${t('tk_proj')}</label><select id="tP"><option value="">${t('tk_pick')}</option>${PJ.map(p=>`<option value="${p.id}" ${k.project_id===p.id?'selected':''}>${esc(p.name)}${p.person?' · '+esc(p.person):''}</option>`).join('')}<option value="new">${t('tk_newproj')}</option></select>
+return `<label class="f">${t('tk_proj')}</label><select id="tP" data-owner="${+owner||''}"><option value="">${t('tk_pick')}</option>${PJ.map(p=>`<option value="${p.id}" ${k.project_id===p.id?'selected':''}>${esc(p.name)}${p.person?' · '+esc(p.person):''}</option>`).join('')}<option value="new">${t('tk_newproj')}</option></select>
 <div id="tPnew" style="display:none;grid-template-columns:1fr 1fr;gap:8px 12px"><div><label class="f">${t('pj_name')}</label><input id="tPn" autocomplete="off" placeholder="Rahim website"></div><div><label class="f">${t('pj_person')}</label><input id="tPp" autocomplete="off" placeholder="Rahim"></div></div>
 <label class="f" style="margin-top:12px">${t('tk_secs')}</label><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><label class="chk" style="margin:6px 0"><input type="checkbox" id="tSall" ${all?'checked':''}> <span>${t('tk_allsec')}</span></label><span class="sp" style="flex:1"></span><button type="button" class="btn ghost sm" data-a="tsonly" data-p="gemini">${t('tk_onlyg')}</button></div>
 <div class="secs" id="tSl">${(S.sections||[]).map(x=>`<label class="chk"><input type="checkbox" class="tS" value="${esc(x.id)}" ${all||al.has(x.id)?'checked':''} ${all?'disabled':''}> <span>${esc(x.name)}${x.enabled?'':' <span class="mu">('+t('off')+')</span>'}</span></label>`).join('')}</div>`}
@@ -437,7 +436,7 @@ document.addEventListener('change',e=>{if(e.target.id==='tP'){const n=$('#tPnew'
 if(e.target.id==='tSall')document.querySelectorAll('.tS').forEach(x=>{x.disabled=e.target.checked;if(e.target.checked)x.checked=true})});
 /* ---------- providers (admin) ---------- */
 const PNAME={gemini:'Google Gemini',vertex:'Google Vertex AI',nvidia:'NVIDIA NIM',aihubmix:'AIHubMix',openrouter:'OpenRouter',vaaya:'Vaaya',runcrate:'Runcrate',groq:'Groq',ovh:'OVHcloud',kilo:'Kilo Gateway'};
-const pName=id=>{const p=S&&S.admin&&S.admin.providers.find(x=>x.id===id);return p?p.name:PNAME[id]||id};
+const pName=id=>{const p=((S&&S.admin&&S.admin.providers)||(S&&S.sections)||[]).find(x=>x.id===id);return p?p.name:PNAME[id]||id};
 const HUE=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))%360;return h};
 const SCORE=m=>m.score!=null?`<span class="score ${m.score<20?'lo':''}" title="${esc(t('md_score'))}">${m.score}</span>`:'';
 const safeUrl=u=>/^https:\/\/[^\s"'<>]+$/.test(u||'')?u:'';
@@ -553,7 +552,7 @@ else CHAT.push({role:'error',text:(r.d.error||'error')+(r.d.alternatives&&r.d.al
 saveChat();chatMsgs();drawAtt();refresh()}
 /* ---------- data ---------- */
 let LATER=false;
-async function refresh(){if(dlg.open&&ME){LATER=true;return}if(!ME||BUSY)return;LATER=false;const r=await api('/api/state');if(r.s===401){ME=null;S=null;loginView();return}if(r.ok){S=r.d;ME=S.user}draw()}
+async function refresh(){if(document.hidden)return;if(dlg.open&&ME){LATER=true;return}if(!ME||BUSY)return;LATER=false;const r=await api('/api/state');if(r.s===401){ME=null;S=null;loginView();return}if(r.ok){S=r.d;ME=S.user}draw()}
 async function boot(){const r=await api('/api/me');if(r.ok){ME=r.d.user;const s=await api('/api/state');if(s.ok)S=s.d;shell()}else loginView()}
 const fired=new Set();
 function tick(){const n=Date.now()/1000;let hit=false;document.querySelectorAll('.cd').forEach(e=>{const u=+e.dataset.u,left=u-n;e.textContent=dur(left);if(left<=0&&!fired.has(u)){fired.add(u);hit=true}});if(hit)setTimeout(refresh,1500)}
@@ -591,13 +590,13 @@ if(act==='tsonly'){const al=$('#tSall');al.checked=false;document.querySelectorA
 if(act==='pvview'){PVV=a.dataset.v;draw();return}
 if(act==='pvfree'){PVV='free';draw();setTimeout(()=>{const el=document.getElementById('fr-'+a.dataset.p);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('flash')}},60);return}
 if(act==='pjnew'){modal(t('pj_new'),projForm(),B('',['dopj',t('save')]))}
-if(act==='pjedit'){const p=S.projects.find(x=>x.id===+id);modal(t('edit')+' · '+esc(p.name),projForm(p),B('',['dopj',t('save'),`data-id="${id}"`]))}
+if(act==='pjedit'){const p=S.projects.find(x=>x.id===+id);if(!p)return;modal(t('edit')+' · '+esc(p.name),projForm(p),B('',['dopj',t('save'),`data-id="${id}"`]))}
 if(act==='dopj')await busy(a,'…',async()=>done(await api(id?'/api/project/update':'/api/project/create',{id:id||undefined,name:$('#jN').value,person:$('#jP').value,note:$('#jT').value})));
-if(act==='pjdel'){const p=S.projects.find(x=>x.id===+id);modal(t('m_del')+' · '+esc(p.name),`<p>${t('pj_del_t')}</p><p class="mu">${nK(p.keys)}</p>`,B('danger',['dopjdel',t('del'),`data-id="${id}"`]))}
+if(act==='pjdel'){const p=S.projects.find(x=>x.id===+id);if(!p)return;modal(t('m_del')+' · '+esc(p.name),`<p>${t('pj_del_t')}</p><p class="mu">${nK(p.keys)}</p>`,B('danger',['dopjdel',t('del'),`data-id="${id}"`]))}
 if(act==='dopjdel')await done(await api('/api/project/delete',{id}),t('deleted'));
 if(act==='pjdetail'){await openProject(id,30);return}
 if(act==='pjdays'){await openProject(id,+a.dataset.d);return}
-if(act==='pvlim'){const x=S.capacity.sections.find(c=>c.id===a.dataset.p);modal(t('lim_h')+' · '+esc(x.name),`<label class="f">${t('lim_per')}</label><select id="lP"><option value="model" ${x.per!=='key'?'selected':''}>${t('lim_model')}</option><option value="key" ${x.per==='key'?'selected':''}>${t('lim_key')}</option></select>
+if(act==='pvlim'){const x=S.capacity&&S.capacity.sections.find(c=>c.id===a.dataset.p);if(!x)return;modal(t('lim_h')+' · '+esc(x.name),`<label class="f">${t('lim_per')}</label><select id="lP"><option value="model" ${x.per!=='key'?'selected':''}>${t('lim_model')}</option><option value="key" ${x.per==='key'?'selected':''}>${t('lim_key')}</option></select>
 <label class="f">${t('lim_rpd')}</label><input id="lD" type="number" min="0" value="${x.rpd??''}"><label class="f">${t('lim_rpm')}</label><input id="lM" type="number" min="0" value="${x.rpm??''}"><label class="f">${t('lim_tpd')}</label><input id="lT" type="number" min="0" value="${x.tpd??''}">`,B('',['dopvlim',t('save'),`data-p="${esc(x.id)}"`]))}
 if(act==='dopvlim')await busy(a,'…',async()=>done(await api('/api/admin/providers.limits',{id:a.dataset.p,per:$('#lP').value,rpd:$('#lD').value,rpm:$('#lM').value,tpd:$('#lT').value})));
 if(act==='logout'){ATT=[];await api('/api/logout',{});ME=null;S=null;CHAT=[];sessionStorage.removeItem('hubChat');loginView();return}
@@ -640,7 +639,7 @@ if(act==='doupw')await busy(a,'…',async()=>done(await api('/api/admin/users.up
 if(act==='utog'){const r=await api('/api/admin/users.update',{id,enabled:!!+a.dataset.v});if(!r.ok)toast(r.d.error,'bad');refresh()}
 if(act==='udetail'){const u=S.usage.find(x=>x.id===id);const r=await api('/api/usage/detail',{id});if(r.ok)modal(esc(u.username)+' — '+t('u_detail'),detailCards(r.d,true),`<button class="btn" data-a="cancel">OK</button>`,true)}
 if(act==='grid'){SHOWGRID=!SHOWGRID;draw();return}
-if(act==='addtk'||act==='pjkey'){const pid=act==='pjkey'?+id:null;modal(t('tk_add'),tkForm(pid?{project_id:pid}:null),B('',['dotk',t('tk_create')]),true);return}
+if(act==='addtk'||act==='pjkey'){const pid=act==='pjkey'?+id:null;modal(t('tk_add'),tkForm(pid?{project_id:pid,user_id:((S.projects||[]).find(p=>p.id===pid)||{}).user_id}:null),B('',['dotk',t('tk_create')]),true);return}
 if(act==='tkpreset'){$('#tD').value=300;$('#tR').value=15;$('#tO').value=800;$('#tG').value=5;document.querySelectorAll('.tK').forEach(x=>x.checked=x.value==='text')}
 if(act==='tkrules'){const k=(isAdmin()?S.admin.tokens:S.tokens).find(x=>x.id===+id);modal(t('tk_rules')+' · '+esc(k.name),tkForm(k),B('',['dotkrules',t('save'),`data-id="${id}"`]),true)}
 if(act==='dotkrules')await busy(a,'…',async()=>done(await api('/api/token/update',{id:+id,...tkData()})));
